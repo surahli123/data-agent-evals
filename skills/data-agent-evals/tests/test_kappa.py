@@ -1,5 +1,6 @@
 import json
 import unittest
+from pathlib import Path
 
 import _helpers as h
 import kappa
@@ -78,8 +79,80 @@ class KappaCli(unittest.TestCase):
         d = h.tmpdir(self)
         path = h.write(d, "l.csv", csv_text(["P,P"]))
         code, _, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "zzz")
-        self.assertNotEqual(code, 0)
+        self.assertEqual(code, 2)
+        self.assertIn("input error:", err)
         self.assertIn("zzz", err)
+
+    def test_same_rater_column_is_rejected(self):
+        path = h.write(h.tmpdir(self), "labels.csv", csv_text(["P,F", "F,P"]))
+        code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "a")
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("--a and --b must name different rater columns", err)
+
+    def test_empty_criterion_is_rejected_before_skipping_unpaired_rows(self):
+        for row in (",P,F", "  ,P,"):
+            with self.subTest(row=row):
+                path = h.write(h.tmpdir(self), "labels.csv",
+                               csv_text(["(empty),P,P", row], "criterion,a,b"))
+                code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                           "--by", "criterion")
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("empty criterion 'criterion' at CSV line 3", err)
+
+    def test_no_paired_rows_in_all_output_formats(self):
+        path = h.write(h.tmpdir(self), "labels.csv", csv_text(["P,", ",F"]))
+        for fmt in ("md", "csv", "json"):
+            with self.subTest(fmt=fmt):
+                code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                           "--format", fmt)
+                self.assertEqual(code, 0, err)
+                self.assertIn("no paired rows", out)
+                if fmt == "json":
+                    summary = json.loads(out)
+                    self.assertEqual(summary["skipped_rows"], 2)
+                    group = summary["criteria"]["(all)"]
+                    self.assertIsNone(group["kappa"])
+                    self.assertIsNone(group["percent_agreement"])
+
+    def test_unpaired_criterion_is_visible_next_to_paired_criterion(self):
+        path = h.write(h.tmpdir(self), "labels.csv",
+                       csv_text(["X,P,P", "X,F,F", "Y,P,"], "criterion,a,b"))
+        code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                   "--by", "criterion", "--format", "json")
+        self.assertEqual(code, 0, err)
+        groups = json.loads(out)["criteria"]
+        self.assertIn("Y", groups)
+        self.assertEqual(groups["Y"]["note"], "no paired rows")
+        self.assertIsNone(groups["Y"]["kappa"])
+        self.assertEqual(groups["X"]["kappa"], 1.0)
+
+    def test_header_only_csv_reports_no_paired_rows(self):
+        path = h.write(h.tmpdir(self), "labels.csv", "criterion,a,b\n")
+        code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                   "--by", "criterion")
+        self.assertEqual(code, 0, err)
+        self.assertIn("no paired rows", out)
+
+    def test_invalid_csv_exits_two_without_traceback(self):
+        path = Path(h.tmpdir(self)) / "labels.csv"
+        cases = [
+            (b"a,b\nP,\xff\n", "utf-8"),
+            (b'a,b\nP,"unfinished\n', "unexpected end of data"),
+            (b"a,b\nP,F,extra\n", "wrong number of fields"),
+            (b"a,b\nP\n", "wrong number of fields"),
+            (b"a,b,a\nP,F,F\n", "duplicate column"),
+        ]
+        for data, reason in cases:
+            with self.subTest(data=data):
+                path.write_bytes(data)
+                code, out, err = h.run_cli("kappa.py", "--csv", str(path), "--a", "a", "--b", "b")
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("input error:", err)
+                self.assertIn(reason, err.lower())
+                self.assertNotIn("Traceback", err)
 
 
 if __name__ == "__main__":

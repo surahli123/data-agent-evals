@@ -48,6 +48,27 @@ How this plan serves it: book-to-skill distills *Evals for AI Engineers* (Shanka
 | R4 | Verification skills per stage: P4 `interrogate` + `correct` (pstack); P5 `principle-explain-the-number` + `benchmark-checklist` (pstack) + Hamel `validate-evaluator` + `eval-audit` (dogfood); P7 `create-verification-skill` (pstack) + `skill-creator` trigger evals. Decision trail: `designs/decisions.tsv` (pstack `show-me-your-work`), committed |
 | R3 | Layout change for portability: the book layer lives at `skills/data-agent-evals/book/` (entry renamed `INDEX.md`), not `vendor/evals-book` |
 
+### P5 amendment (owner, 2026-12-02)
+
+| # | Decision |
+|---|---|
+| P5.1 | Effectiveness is proven by real end-to-end tests, not by synthetic or seeded items. The pass/fail gate is a held-out set of **new real traces** (≥ 40 questions), never the SMA_v3 runs already used to derive Mode A (leakage). |
+| P5.2 | Mode A: the same data agent runs the same real questions **with and without** the skill (A/B). Score answers by execution result against gold; also count real defects caught and false alarms on correct answers. Bootstrap CI on the difference. |
+| P5.3 | Two environments, both required: SMA_v3 (new runs, read-only; realism) and Claude + the public BIRD dev databases (gold SQL; reproducibility). |
+| P5.4 | The seeded defect set is kept only for development and for defect classes too rare in real traces; it no longer gates. |
+| P5.5 | Mode B: SMA_v3 dogfood on real traces with owner labels; judge TPR/TNR on held-out (unchanged). |
+
+### Prototype framing (owner, 2026-12-02, supersedes P5.1-P5.3 sizes)
+
+This build is a prototype; the final proof is dogfood in the real production environment.
+
+| # | Decision |
+|---|---|
+| P5.6 | P5 shrinks to a pre-production smoke check: Claude + BIRD dev, small reproducible with/without-skill A/B (about 20 questions), plus a small set of new SMA_v3 traces. It decides "good enough to put in production", not final effectiveness. |
+| P8 | New phase after P7: production dogfood. Log every Mode A verdict with its trace; the owner reviews a weekly sample; measure real catch rate and false-alarm rate on production traces, with CIs. This is the effectiveness proof. |
+| P4.1 | P4 fix loop fixes all 125 OVERREACH items as well as every DISTORTED and NEAR-VERBATIM (owner chose "fix all"); judgment calls still go to the owner at G2. |
+| P5.7 | The owner already has labeled eval sets. Build the capability first (P4 → P7); in P5 and P8 use those labels as held-out data (Mode A smoke A/B, Mode B judge test split) after confirming with the owner where they live, the label definitions, the size, and which items were ever seen or used for tuning (leakage). Do not touch them before P5. |
+
 ## 2. Constraints
 
 - **Terminology**: "Mode A / Mode B", "failure mode", "PASS/FAIL", "TPR/TNR", "Rogan-Gladen", "transition failure heatmap" — use the book's names exactly.

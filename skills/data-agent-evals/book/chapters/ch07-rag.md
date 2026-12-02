@@ -21,8 +21,8 @@ Do not grade a RAG system only by final-answer correctness. Query construction, 
 - **Discriminative (harder) synthetic questions** -- Why: single-chunk questions reuse the chunk's wording, so keyword retrievers find them easily; real queries rephrase, touch topics spread over several documents, and compare across chunks. (should; heuristic) [B07-013, B07-056]
   - How: (1) pick target chunk A with a clear factual answer; (2) find look-alike chunks B, C (embeddings or keywords) that do not answer it; (3) have the LLM write a question only A answers but using B/C vocabulary. (may) [B07-014]
 - **Few-shot realism filter** (optional, as in Ch. 3): a human rates a subset for realism and domain fit. An LLM can use those examples to rank the remaining questions from 1 to 5. Use that ranking to select synthetic questions. For system outputs, binary labels are usually easier for reviewers to apply consistently. [B07-015, B07-016]
-- **Faithfulness / relevance split** -- even perfect retrieval does not guarantee a good answer, and the two dimensions fail independently. (should) [B07-033, B07-036]
-- **Workflow ("Putting It Together")**: (1) gold-chunk dataset; (2) coverage = hit rate@k or Recall@k, ranking = MRR or NDCG@k; (3) faithfulness and relevance graded separately; (4) split retrieval errors from generation errors; (5) vary chunking (size, overlap, structural boundaries) and watch retrieval metrics. (should) [B07-050]
+- **Faithfulness / relevance split** -- even with perfect retrieval, an answer can reflect the evidence accurately yet miss the user's question. Grade both dimensions separately. (should) [B07-033, B07-036]
+- **One workflow ("Putting It Together")**: (1) gold-chunk dataset; (2) coverage = hit rate@k or Recall@k, ranking = MRR or NDCG@k; (3) faithfulness and relevance graded separately; (4) split retrieval errors from generation errors; (5) vary chunking (size, overlap, structural boundaries) and watch retrieval metrics. (heuristic) [B07-050]
 
 ## Key Concepts
 - **Gold chunk**: labelled chunk(s) a query should retrieve. [B07-009]
@@ -47,7 +47,7 @@ Do not grade a RAG system only by final-answer correctness. Query construction, 
 - **End-to-end score only**: cannot tell retrieval from generation fault; avoid relying on it alone, measure components (Recall@k, faithfulness). (should) [B07-042]
 - **Retrieve everything**: context limits, degrading noise, token cost. (should) [B07-004]
 - **Overfitting to synthetic data**: too easy, source-worded, extractive-skewed, short on multi-hop and judgment questions; the gold chunk may be neither unique nor best. Regularly validate on real logged or human-curated queries; filtering does not fully replace them. (should; heuristic) [B07-043, B07-044]
-- **Trusting high synthetic Recall@k**: if users still get bad answers, supplement with 20-30 real queries from logs before concluding. (should) [B07-045]
+- **Trusting high synthetic Recall@k**: if users still get poor answers, test another 20–30 questions drawn from user logs before interpreting the score. (should) [B07-045]
 - **Reading NDCG@k alone**: perfectly ordered marginal docs can outscore a highly relevant doc ranked lower, and since IDCG covers only retrieved docs, never-retrieved relevant docs go unpenalised. Always read it with recall; do not compare raw DCG across queries. (must; should) [B07-027, B07-054]
 - **Ignoring chunking**: Recall@k can vary significantly from chunking alone, same retriever. (should) [B07-047]
 - **Judging generation by fluency or reference overlap alone**: use context-sensitive checks against the evidence. (should) [B07-048]
@@ -108,7 +108,7 @@ Hold the analyst questions and their required evidence fixed. For each layout, r
 
 ## Key Takeaways
 1. Evaluate retrieval alone against gold chunks before generation. [B07-007, B07-009]
-2. Bootstrap gold sets synthetically; make them discriminative, filter, keep checking real queries. [B07-011, B07-014, B07-043, B07-045]
+2. Synthetic questions can seed a gold set. Options include making them harder with distractor chunks and filtering them for realism. (may) [B07-011, B07-014, B07-015] Check real queries regularly, especially if synthetic recall is high while users get poor answers. [B07-043, B07-045]
 3. Pick metrics by information need; default Recall@k (stage 1), NDCG@k (rerank), never NDCG without recall. [B07-022, B07-027, B07-046]
 4. Treat chunking as a tuned variable. [B07-028, B07-047]
 5. Grade faithfulness and relevance separately; cross retrieval success with answer success to find the bottleneck. [B07-034, B07-049]
@@ -119,7 +119,7 @@ Ch 3 (synthetic queries, realism filter); Ch 4 (binary labels); Ch 5 (LLM-as-jud
 ## Data-agent lens (ADAPTATION)
 - ADAPTATION: for text-to-SQL agents, "retrieval" = schema/table/column linking plus metric-definition and semantic-layer lookup; "generation" = SQL plus narrative; "context" = the executed result set. Linking errors cap answer quality as missed chunks do. [B07-001, B07-007]
 - ADAPTATION, Mode A **Answer faithfulness**. Trace reported values to executed rows or recompute them from those rows. If comparable monthly counts rise from 100 to 120, growth of 20% is supported by (120 − 100) / 100. Check the formula, denominator, units and any omitted qualification that changes the claim. Record FAIL and name the missing evidence when a claim cannot be verified. [B07-034, B07-035, B07-037, B07-016]
-- ADAPTATION, within **Answer faithfulness**, check that the result answers the request about the specified metric, entity and time window. A name match can support this check. If the data answer a different question, explain the gap in the dimension's verdict. [B07-036, B07-038, B07-041]
+- ADAPTATION, within **Answer faithfulness**, check that the result answers the request about the specified metric, entity and time window. A name match can support this check. If the data answer a different question, mark the affected check FAIL and describe the gap. [B07-036, B07-038, B07-041]
 - ADAPTATION, Mode B dataset: label each question with its gold tables, columns or metric definitions. Synthetic questions can target look-alikes such as `revenue_gross` and `revenue_net`. When synthetic recall looks strong but users still see poor results, try 20–30 logged analyst questions. [B07-009, B07-011, B07-014, B07-045]
 - ADAPTATION, Mode B metrics: hit rate/MRR for single-table lookups, Recall@k/NDCG@k for multi-join questions (joins = multi-hop); report NDCG beside recall. [B07-025, B07-027]
 - ADAPTATION, Mode B attribution: 2x2 of right-tables x right-number. Right tables + wrong number = SQL/narrative bug; wrong tables + right number = coincidence, not a pass. Avoid relying on end-to-end accuracy alone. [B07-049, B07-042]

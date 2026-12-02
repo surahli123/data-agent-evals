@@ -30,21 +30,17 @@ Updated: 2026-12-01. Branch: `feat/v1-distill`. Owner talks in Chinese; files an
 | P1–P2 reviews | done | /code-review 5 fixed; Codex 30 fixed by Codex, re-verified |
 | P3 build | done | `skills/data-agent-selfcheck/SKILL.md` (Mode A), `skills/data-agent-evals/{SKILL.md,references/(12),scripts/(5),tests/}` |
 | P3 /code-review | done | 8 findings fixed (DEFER removed, doc CLIs, kappa, random-first sampling, input checks, doc-command test) |
-| P3 Codex review | **OPEN** | `reviews/2026-12-01-p3-codex.md`: FAIL, 23 findings (11 BLOCKER). #2, #6, #8, #11 are already fixed by the /code-review pass; re-check the rest |
-| P4 fidelity | next | — |
+| P3 Codex review | fixed | `reviews/2026-12-01-p3-codex.md` (23): fixed by 5 Codex lanes + Claude (Mode A prose); round 2 `reviews/2026-12-01-p3r2-codex.md` FAIL → 26 accepted fixes in `reviews/2026-12-01-p3r2-response.md` (goal-test column), applied by 3 Codex lanes, re-verified; round-3 Codex confirmation `.work/reviews/p3r3-codex.out` |
+| Task 0 sources | done | Anthropic evals webinar + X threads → `notes/sources/`, `notes/source-enhancements.md`; owner approved all E1–E12 (W/X third source, ≤ should); applied; `skills/data-agent-evals/SOURCES.md`, new `scripts/compare_runs.py` |
+| decisions.tsv ts | fixed | UTC from ledger 789b22bf; row 3 approximate |
+| P4 fidelity | done | `FIDELITY.md` (0 open); fix rounds 1-4 re-verified by Sonnet verifiers; G2 rulings `reviews/2026-12-01-p4-g2.md` |
+| P4 R1 | done | `reviews/2026-12-01-p4-r1.md`: /code-review 7 (5 fixed, 2 skipped) + Codex FAIL (4 BLOCKER, 6 CONCERN, 2 SUGGESTION) all fixed; round-4 re-verify 98/98 PASS after one fix |
 
-Work files (gitignored, `.work/`): `extract/full_text.txt` (raw book text, never commit), `analyze/rules.tsv` (788 rules), `analyze/merged.json`, `analyze/hamel_map.json`, `modeA/derivation.md` (Mode A taxonomy from SMA_v3 and text-to-SQL categories), `ngram_file.py` plus `test_ngram_file.py` (verbatim gate, 19 tests), `revert-evidence.md`.
+Work files (gitignored, `.work/`): `extract/full_text.txt` (raw book text, never commit), `analyze/rules.tsv` (788 rules), `analyze/merged.json`, `analyze/hamel_map.json`, `modeA/derivation.md` (Mode A taxonomy from SMA_v3 and text-to-SQL categories), `ngram_file.py` plus `test_ngram_file.py` (verbatim gate), `strength_lint.py` plus `test_strength_lint.py`, `revert-evidence.md` (index) and `revert/*.md` (per-lane records), `sources/` (raw transcript and X JSON; never commit), `codex/` (specs and logs), `p4/` (verifier prompts and results).
 
 ## Next actions
 
-1. **Apply the Codex P3 review.** Skip #2/#6/#8/#11 after confirming they are fixed. Mode A prose (#1, #3, #4, #13, #14, #18 as it applies to Mode A) is Claude's to write. Scripts, references and tests (#5, #7, #9, #10, #12, #15–#17, #19–#23) go to Codex with a written spec. Re-verify everything, then re-run the R1 reviews for P3, or at least Codex on the changed files.
-2. **P4 fidelity** (plan §3; R4 tools: pstack `interrogate` + `correct`):
-   - One independent verifier per chapter and per reference file reads the raw `full_text.txt` span and returns PASS / DISTORTED / OVERREACH / NEAR-VERBATIM per rule, written to `FIDELITY.md`.
-   - Sweep the ~30 strength-flagged lines.
-   - Fix loop of at most 5 rounds.
-   - A `correct`-style strength lint that fails on a past overstatement.
-   - **Stop at G2** with the OVERREACH items for the owner.
-3. Then P5 (seeded set ≥ 40, 20 dev / 20 held-out; SMA_v3 Mode B dogfood, read-only; R4 tools), P6 (Fable 5.2 + Codex adversarial), P7 (hosts; push only with OK).
+Continue from `handovers/2026-12-01-p4-r1.md` (P4 and its R1 done; next the checkpoint commit with owner OK, then P5 per the plan's "P5 amendment"). Before that: `handovers/2026-12-01-p4-g2.md`. Earlier: `handovers/2026-12-01-p4-fixloop.md` (open items in order: Mode A over 4k tokens, verify Codex lane r3s, round-3 #7, FIDELITY.md, P4 fix loop, rules.tsv strength correction, G2 items for the owner, R1 for P4, commit with owner OK). Then P5: follow `designs/2026-12-01-data-agent-evals-plan.md` "P5 amendment" (real A/B on new held-out traces; the seeded set is dev-only; P5 is a smoke check, P8 production dogfood is the real proof), then P6, P7.
 
 ## Commands
 
@@ -52,10 +48,11 @@ Work files (gitignored, `.work/`): `extract/full_text.txt` (raw book text, never
 cd ~/Documents/projects/data-agent-evals/skills/data-agent-evals && python3 -I -B -m unittest discover -s tests
 python3 -I .work/ngram_file.py .work/extract/full_text.txt skills          # must exit 0
 python3 -I .work/test_ngram_file.py
+python3 -I .work/strength_lint.py .work/analyze/rules.tsv skills   # must exit 0
 python3 -I ~/.agents/skills/book-to-skill/tools/validate_skill.py skills/data-agent-selfcheck/SKILL.md
 ```
 
-Last known results: 62 tests OK; overlap 0 across 43 files; Hamel ids 256/256; entry skills ~3.1k tokens each.
+Last known results (2026-12-01 ~23:58 PST): 153 tests OK on python3 and /usr/bin/python3 (3.9.6); book gate 0 across 57 files; strength lint 0 (33 files); both validators 0 warnings; Mode A 3,994 / Mode B 3,707 cl100k tokens. Note: `pgrep -f 'codex exec'` matches your own wait loop; wait on the background task instead.
 
 ## Side work done this session (outside the repo)
 

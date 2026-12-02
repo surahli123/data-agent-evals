@@ -24,9 +24,9 @@ Evaluation has two halves: finding *how* an LLM application fails (qualitative) 
 - **Analyze-Measure-Improve lifecycle** [figure not in extracted text: Figure 1-2 cycle labels]
   - When: the standing process, in development and production.
   - How:
-    1. **Analyze**: read real traces, talk to users or domain experts about what "correct" means, and list failure modes; do not count yet. *should* [B01-037, B01-038] One reading session usually exposes all three gulfs at once, so Analyze is not comprehension-only. *heuristic* [B01-039]
+    1. **Analyze**: read real traces and ask users or domain experts how they recognize a correct response. List the failure modes before measuring their frequency. *should* [B01-037, B01-038] One reading session usually exposes all three gulfs at once, so Analyze is not comprehension-only. *heuristic* [B01-039]
     2. **Measure**: fix obvious specification gaps directly and aim measurement at generalization failures. *should* [B01-040] Clarify the prompt first so the measured rate reflects generalization, not a missing requirement. *heuristic* [B01-059] For each failure mode, estimate its frequency and ask whether that frequency is acceptable for real use. *should* [B01-041] Build automated evaluators (code rules or an LLM judge) that score traces with no human in the loop. *should* [B01-043] The rate separates an occasional annoyance from a systemic defect. *heuristic* [B01-044]
-    3. **Improve**: decide from what Analyze and Measure found; specification gaps usually get a prompt or agent-logic fix. *should* [B01-045] Generalization failures may need heavier levers: more examples, better retrieval, fine-tuning on labels. *may* [B01-046] Or redesign so a deterministic source (e.g. metadata) supplies the value instead of LLM parsing. *may* [B01-047] Order options by effort, cheap prompt edits first, model-level changes last (Ch 12). *heuristic* [B01-061]
+    3. **Improve**: decide from what Analyze and Measure found; specification gaps usually get a prompt or agent-logic fix. *should* [B01-045] Generalization failures may need heavier levers: more examples, better retrieval, fine-tuning on labels. *may* [B01-046] Or redesign so a deterministic source (e.g. metadata) supplies the value instead of LLM parsing. *may* [B01-047] Chapter 12 groups these options by effort, from a prompt edit to changing the model. *heuristic* [B01-061]
     4. **Loop**: push results back into the next Analyze round. *should* [B01-052] Each pass tells you which gulfs dominate and how much rigor the app needs. *heuristic* [B01-048]
 
 - **Evaluation integration modes**
@@ -34,7 +34,7 @@ Evaluation has two halves: finding *how* an LLM application fails (qualitative) 
   - Guardrails: checks on the critical path that block, retry or fall back. *may* [B01-011]
   - Improvement mechanisms: labeled training data, few-shot examples, failure cases that motivate architecture changes. *may* [B01-012]
   - Model migration: compare model versions to decide when to switch. *may* [B01-013]
-  - Purposes served: catching errors, keeping user trust, enforcing safety constraints, tracking behavior over time, steering improvement; check which your app actually needs. *heuristic* [B01-055]
+  - Purposes served: catching errors, keeping user trust, enforcing safety constraints, tracking behavior over time and steering improvement. *heuristic* [B01-055]
 
 - **Evaluation across LLM lifecycle stages**: pretraining (intrinsic: perplexity, scaling-law loss), post-training (provider benchmarks: QA, reasoning, safety/bias, coding), application (your goals, your data). No single framework spans all three. *heuristic* [B01-057]
 
@@ -116,7 +116,7 @@ Other cases: support bot (comprehension: multilingual/typo queries; specificatio
 - Ch 2 prototype and first prompts; Ch 3 trace reading (Analyze); Ch 5 LLM-as-judge (Measure); Ch 9 production monitoring; Ch 12 improvement by effort. Norman (1988) inspired the gulf framing.
 
 ## Data-agent lens (ADAPTATION)
-- ADAPTATION: Mode A (`data-agent-selfcheck`) is a **guardrail** [B01-011]: before reporting a number, the host agent checks it and can block, retry or fall back.
+- ADAPTATION: Mode A (`data-agent-selfcheck`) runs before the host reports a number. An open N-class failure blocks the value. If only T-class failures remain, report the value and name those checks [B01-011]. Before deploying it as a hard guardrail, verify a false-alarm rate below 1% on passing production traces [B09-041].
 - ADAPTATION: Mode A's core checklist targets the **Specification gulf** on its own output: were metric definition, time window, filters, grain and join path stated or silently assumed [B01-026, B01-050]? A fluent narrative around a number is not evidence the number is right [B01-005].
 - ADAPTATION: data consumers are low-agency like the stylist's users: they rarely spot a wrong aggregate, so checks should be stricter [B01-034, B01-036]; on an ambiguous metric, Mode A may ask a clarifying question [B01-035].
 - ADAPTATION: when the agent repeatedly misreads a definition, it can look up the value in schema metadata or a semantic layer [B01-047].

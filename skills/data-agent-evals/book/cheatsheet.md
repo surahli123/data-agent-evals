@@ -8,11 +8,11 @@ Tags keep the book's force: (must) / (should) / (may) / (heuristic). Ids → `.w
 | A failure shows up | Unstated requirement → edit prompt; stated but violated → build an evaluator (should) | evals on vague tasks measure guessing | B01-033, B05-001, B05-005 |
 | No traces exist | Build dimension → tuple → query sets before any analysis (must: traces first) | LLM-only query lists are repetitive | B03-003, B03-012 |
 | Criterion is objective | Code check (should) | cheap, deterministic | B05-013 |
-| Criterion needs judgment | Use an independent judging call, usually with a binary verdict. Validate it against labels. A different model is one option. | A model can favor its own answers | B05-015, B05-016, B05-017, B05-053 |
+| Criterion needs judgment | Use a judge model distinct from the agent's (should), usually with a binary verdict. Validate against human labels. **ADAPTATION** — If only the agent's model is available, record the departure and check for self-preference against those labels. | A model can favor its own answers | B05-015, B05-016, B05-017, B05-053 |
 | Exactly one answer is right | Reference-based (should) | multiple valid outputs break it | B02-035 |
-| Raw judge pass rate on new traces | Correct with test TPR/TNR + bootstrap CI (should) | judge errors bias the rate | B05-040, B05-044 |
+| Raw judge pass rate on new traces | Correct with test TPR/TNR + bootstrap CI (should). **ADAPTATION** — For a stream-wide gate, include production sampling error in the lower bound or report insufficient evidence (should) | judge errors bias the rate | B05-040, B05-044, B05-048 |
 | CI lower bound < bar | Get more labels or improve the judge; ship-and-monitor only if low stakes (should) | point estimate hides risk | B05-048 |
-| κ well under 0.6 | Stop labeling; study disagreements (must) | rubric is broken | B04-025 |
+| κ well under 0.6 | Stop labeling; study disagreements (must) | the rubric likely needs revision | B04-025 |
 | Scoring a judge vs gold | Precision/recall, TPR/TNR, not κ (must) | κ hides lenient vs strict | B04-033 |
 | Suspected multi-turn failure | Establish whether the fault needs multiple turns. Try a condensed single-turn request to check. | A simpler reproduction can reveal a simpler fix | B06-024, B06-025 |
 | Bad answer in RAG / SQL agent | Score retrieval before generation (should) | retrieval caps the answer | B07-007 |
@@ -41,7 +41,7 @@ Tags keep the book's force: (must) / (should) / (may) / (heuristic). Ids → `.w
 | Class coverage for judge validation | Aim for 30–50 Pass and 30–50 Fail in dev, and the same in test | B05-027 |
 | Judge TPR/TNR stop | e.g. > 90%, set by cost (heuristic) | B05-034 |
 | TPR and TNR both < 0.7 | fix judge first (should) | B05-043 |
-| Golden set for judge validation | 50-100 labels (should) | B02-039 |
+| Golden set for judge validation | For example, 50–100 human-labeled cases (heuristic) | B02-039 |
 | CI golden set | 20-50 start (heuristic), 100-200 mature (heuristic) | B09-020, B09-011 |
 | Online evaluators / judge sample | 5-7 / 1-5% async (heuristic) | B09-033, B09-034 |
 | Guardrail FP before deploy | < 1% (must) | B09-041 |
@@ -53,12 +53,12 @@ Tags keep the book's force: (must) / (should) / (may) / (heuristic). Ids → `.w
 | Proxy cutoff on held-out cases | Divide matching proxy answers among accepted cases by the number accepted. If no nonempty group meets the target, route all cases to the oracle. | B12-046, B12-050, B12-052 |
 
 ## Tells & smells
-- 90% raw agreement with mostly-Pass labels: likely near chance; compute κ (must) [B04-020].
+- With mostly-Pass labels, chance may explain much of a 90% agreement rate. Use κ or another suitable chance-adjusted measure (must) [B04-020].
 - Judge examples also sit in dev/test: leakage (must avoid) [B05-024].
-- Golden inputs appear in a prompt: CI is invalid (must check per commit) [B09-019].
+- A golden case reused in a prompt no longer tests generalization. Check for leakage on each commit (should) [B09-019].
 - Green CI quoted as accuracy (should avoid) [B09-005].
 - Only flagged traces reviewed: no recall on unknown failures (must avoid) [B10-032].
-- A call can succeed with the wrong tool [B08-008]. For empty results, check whether the task gives reason to expect any rows [B08-016].
+- A call can succeed with the wrong tool [B08-008]. Flag an empty result from a schema-valid call as a possible silent execution failure [B08-016].
 - Model confidence quoted as correctness (must avoid) [B12-045].
 - `-latest` model or judge alias in CI or prod (must avoid) [B09-048].
 - **ADAPTATION**: a number not traceable to an executed query result; a dropped user filter; causal wording with no stratified check [B08-056, B07-034, B11-037].

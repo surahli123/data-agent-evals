@@ -36,7 +36,7 @@ Paraphrased, never quoted. Force tags keep the book's strength: (must) / (should
 | Generalization | requirement stated clearly, still violated | measure with an evaluator; heavier fixes |
 
 Use the Gulfs to pick the fix (should) [B01-021, B01-033]. Fix specification failures first (must) [B12-002]. Resolve ambiguous instructions by editing the prompt before measuring (should) [B05-001]; skip evaluators for failures a prompt fix already resolves (should) [B05-002]; point evals at generalization failures (should) [B05-005].
-**ADAPTATION** — Under Metric definition, check the metric, time window and grain against the request or an agreed default. If a missing definition could change the answer, record FAIL and ask for clarification [B01-033, B06-043].
+Set an explicit policy for ambiguous requests (should) [B01-026, B02-032]. **ADAPTATION** — Under Metric definition, check the metric, time window and grain against the request or an agreed default. If two definitions would give different answers, ask which one to use. If you cannot ask, state the definition you used. Check 1.1 fails if you did neither.
 
 ### 3. Error analysis: open coding → axial coding → label matrix
 - Start with ~100 traces; saturation (no new categories) is the real stop (heuristic) [B03-004]. No traces yet → synthesize via dimensions → tuples → queries first (must: traces before analysis) [B03-003].
@@ -47,24 +47,24 @@ Use the Gulfs to pick the fix (should) [B01-021, B01-033]. Fix specification fai
 - A trusted domain expert can define the rubric and label the gold set directly [B04-003, B05-029]. When several people supply labels, they must label shared cases independently and measure agreement for each criterion [B04-016, B04-011]. Choose a measure suited to the raters, scale and missing labels. With two raters and complete binary labels, κ of about 0.6 is a usual target for judge validation (should) [B04-018, B04-022, B04-032].
 
 ### 4. Validated binary judges + Rogan-Gladen
-- Give each failure mode a dedicated check and consider metrics both with and without a reference [B05-012, B05-006]. For an objective criterion, code can report what it directly measured [B05-013]. When interpretation is needed, use a separate judging call and prefer a binary verdict [B05-015, B05-016]. Validate the judge against human labels for bias, including preference for its own model's outputs. Using a different model is one mitigation [B05-017, B05-053].
-- Each judge prompt must address one criterion, define its verdicts from error analysis and include clear examples of both outcomes [B05-018, B05-019, B05-020]. JSON is a common way to return the verdict with a sentence or two identifying the evidence [B05-021].
+- Give each failure mode a dedicated check and consider metrics both with and without a reference [B05-012, B05-006]. For an objective criterion, code can report what it directly measured [B05-013]. For a criterion that needs interpretation, choose a judge model distinct from the agent's (should) [B05-015] and prefer a binary verdict [B05-016]. Validate the judge against human labels [B05-017, B05-053]. **ADAPTATION** — If the host offers only the agent's model, record the departure and use those labels to check whether it favors its own answers.
+- Each judge prompt must address one criterion, define its verdicts from error analysis and include clear examples of both outcomes [B05-018, B05-019, B05-020]. Specify a consistent machine-readable verdict format (should) [B05-021]. A typical JSON object gives a brief `reasoning` field followed by an `answer` of Pass or Fail.
 - Keep train, dev and test disjoint [B05-023]. One example allocation is 10% / 45% / 45% [B05-026]. Use dev TPR/TNR to refine the prompt [B05-030]. Keep test data out of prompt tuning and measure held-out TPR/TNR after freezing the judge [B05-025, B05-039]. Recheck on freshly labeled traces as the data or model changes [B05-061].
 - **Correct the observed rate** (should) [B05-040]: `θ̂ = (p_obs + TNR − 1) / (TPR + TNR − 1)`, clipped to [0,1]. Unreliable when `TPR + TNR − 1` ≈ 0 (should) [B05-041]; if TPR and TNR are both < 0.7, fix the judge first (should) [B05-043].
-- Bootstrap the test (label, prediction) pairs for a 95% CI (should) [B05-044]; decide on the lower bound vs your bar, not the point estimate (should) [B05-048].
+- Bootstrap the test (label, prediction) pairs for a 95% CI (should) [B05-044]; weigh the point estimate, the lower bound relative to your bar and the cost of a mistaken release (should) [B05-048]. **ADAPTATION** — For a decision about the wider stream, include production sampling error in the lower bound or report insufficient evidence (should) [B05-048].
 - Evaluation runs at temperature 0, or multi-sample with a CI (must) [B02-005].
 **ADAPTATION**: for SQL correctness, execute gold and generated queries and compare result sets; this is a code evaluator, no judge needed.
 
 ### 5. Stage-level decomposition for tool-using agents
-- Fix the intended autonomy level before evaluating [B08-002]. Evaluate the path as well as the final answer; a right answer via a fragile path breaks nearby (should) [B08-005].
+- Fix the intended autonomy level before evaluating (must) [B08-002]. Evaluate the path as well as the final answer; a right answer via a fragile path breaks nearby (should) [B08-005].
 - **Four stages of a tool call**, scored apart (should) [B08-006]:
   1. **Tool selection** — right tool, or none needed.
   2. **Argument generation** — schema-valid, values faithful to the request (schema-check before running) [B08-014].
-  3. **Tool execution** — did the call complete, and does the result fit the request? Zero matches can be correct. If a known match is missing, inspect the call and its inputs [B08-016].
+  3. **Tool execution** — did the call complete, and does the result fit the request? An ID can pass the schema check and refer to no record. The call then returns no rows without reporting an error, a common silent failure [B08-016].
   4. **Output handling** — result read correctly and actually used.
 - **First-failure attribution**: blame the earliest state that broke criteria, not downstream states acting on bad input (should) [B08-033].
 - **Transition failure heatmap**: rows = last successful state, columns = first failing state, cells = failed-trace counts; transitions reveal more than origin counts (heuristic) [B08-034]. Hotspots are where to look, not verdicts; regenerate as the agent changes [B08-038, B08-058].
-**ADAPTATION** — Mode A records PASS or FAIL for each of **Metric definition**, **Tool-call stages**, **Result sanity** and **Answer faithfulness**. Selection, arguments, execution and output handling are evidence within Tool-call stages. Check the authorized operation and data scope before applying its confirmation policy [B08-054, B08-059]. Read the executed results and verify any calculation behind the answer [B08-056, B08-016, B07-034]. If a dimension lacks evidence, mark it FAIL and name what is missing.
+**ADAPTATION** — [Mode A](../../data-agent-selfcheck/SKILL.md) scores 23 individual checks across **Metric definition**, **Tool-call stages**, **Result sanity** and **Answer faithfulness**. Selection, arguments, execution and output handling are evidence within Tool-call stages. Check the authorized operation and data scope before applying its confirmation policy [B08-054, B08-059]. Read the executed results and verify any calculation behind the answer [B08-056, B07-034]. Record PASS or FAIL for each check. If the trace cannot settle one, mark that check FAIL and name the missing evidence. Any open N-class FAIL gives `NO VALID ANSWER`. Otherwise, any open T-class FAIL gives `REPORT WITH CONDITIONS`, with the failed checks named beside the value. If all checks pass, use `REPORT`.
 
 Retrieval is a stage too: score retrieval before generation (should) [B07-007]; grade faithfulness and relevance separately [B07-034, B07-036]. **ADAPTATION**: schema / metric-definition lookup is retrieval; the executed result set is the context the answer must stay faithful to.
 
@@ -75,7 +75,7 @@ Retrieval is a stage too: score retrieval before generation (should) [B07-007]; 
 | Data | golden set, 20-50 to start (heuristic) [B09-020] | sampled live traces; online judges async on 1-5% (heuristic) [B09-034] |
 | Reads as | smoke test, not accuracy (should) [B09-005] | corrected rates with CIs [B09-035] |
 
-Use both, not either alone (should) [B09-001]. Gate every deploy on golden tests and judge evals (must) [B09-002]. Check per commit that golden inputs never leak into prompts (must) [B09-019]. Pin agent and judge model versions; no `latest` aliases (must) [B09-027, B09-048]. Guardrails must be fast with false positives < 1% on passing traces (must) [B09-041].
+Use both, not either alone (should) [B09-001]. Gate every deploy on golden tests and judge evals (must) [B09-002]. Automate a per-commit check for golden inputs in prompts (should) [B09-019]. Pin agent and judge model versions; no `latest` aliases (must) [B09-027, B09-048]. Guardrails must be fast with false positives < 1% on passing traces (must) [B09-041].
 **Flywheel**: deploy with monitoring → detect → diagnose with error analysis → improve agent and update evaluators → verify in CI → redeploy (should) [B09-052]; new production modes feed the golden set (should) [B09-003].
 
 ### 7. Effort-tiered improvement
@@ -83,7 +83,7 @@ Work from cheap to heavy, exhausting each tier first (must) [B12-059]:
 - **Low**: prompt refinement — spec gaps, format slips, missing constraints [B12-002].
 - **Medium**: architecture — split one monolithic call into evaluable steps (should) [B12-013]; retrieval, tools; automated prompt optimization.
 - **High**: model-level (PEFT, fine-tuning, distillation + cascade) only after the lower tiers fail (should) [B12-021].
-Cost work starts once accuracy meets the bar (should) [B12-031]. Model confidence is not correctness (must) [B12-045].
+Cost work can start once accuracy meets the bar (may) [B12-031]. Model confidence is not correctness (must) [B12-045].
 
 ### 8. Reading aggregates (EDA)
 Clusters, correlations and charts are pointers to traces, never failure modes themselves (must) [B11-003]. Stratify by confounders before claiming a driver (must) [B11-037]; a causal claim needs a one-variable change checked on a golden set (must) [B11-034]. For human review, blend targeted cases with a uniform draw from all production traces. Estimate the overall pass rate from that draw [B10-033, B10-037]. Also inspect a random selection of automatically passed cases for missed failures [B10-058].

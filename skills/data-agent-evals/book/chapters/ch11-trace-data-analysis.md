@@ -13,12 +13,12 @@ Error analysis is already data analysis. This chapter adds aggregate tools (EDA,
 
 - **Lightweight confirmation protocol** (From Clusters to Confirmed Hypotheses): the gate a candidate pattern passes before entering the failure taxonomy. Running it before acting on any clustering or distribution pattern is a must [B11-015].
   - How:
-    1. Read 20 traces from the candidate cluster closely (should) [B11-016].
+    1. Choose 20 traces within that cluster and examine each one closely (should) [B11-016].
     2. Turn what you saw into a testable criterion, e.g. "agent reads a neighborhood name as a city name" (should) [B11-017].
     3. Check prevalence: if the criterion holds for roughly 70-80% of the cluster, promote it to a failure mode; if not, the cluster is too mixed, so split or re-examine it (heuristic threshold) [B11-018].
   - Why it works: a cluster that looks like "location ambiguity" can hide several unrelated failures with similar-looking outputs; the prevalence check exposes that mix.
 
-- **Per-trace metric toolkit** (Beyond Clustering): compute per-trace metrics (turns, latency, tool calls, input/output tokens, sentiment, user segment, time of day) and look at their distributions, correlations and metadata breakdowns (should) [B11-007]. The book offers the five moves below as techniques the authors found useful, not requirements; untagged items are heuristic:
+- **Per-trace metric toolkit** (Beyond Clustering): the authors study distributions and correlations for trace measures such as latency, counts of turns and tool calls, tokens sent and received, and sentiment. They also break down the data by user segment and time of day (heuristic) [B11-007]. The book offers the five moves below as techniques the authors found useful, not requirements; untagged items are heuristic:
   1. *Plot a distribution* (histogram or box plot) and name its shape: unimodal, bimodal, long-tailed (heuristic) [B11-008]. If bimodal, split at the modes and read each separately; two humps often mean two user groups or two failure modes mixed together [B11-009].
   2. *Cross-tab metadata against an outcome*: if thumbs-up/down is logged, break it down by persona, agent version, time of day, session length; a segment with elevated failure becomes the next hypothesis [B11-010].
   3. *Correlate metric pairs*, e.g. tool calls vs latency or vs thumbs-down rate, and dig in if related (may) [B11-011].
@@ -27,7 +27,7 @@ Error analysis is already data analysis. This chapter adds aggregate tools (EDA,
 
 - **Semantic-search expansion**: grows one or two spotted bad traces into the full affected population, so you can estimate frequency and segment skew. The authors call it their usual answer (heuristic) [B11-021].
   - How: seed with a failing trace and read its ranked nearest neighbors (may) [B11-022], or embed a written description of the pattern when no canonical example exists (may) [B11-023]. If you have a small labeled set, measure precision and recall and tune the similarity threshold or swap the embedding model (should) [B11-024].
-  - Failure mode: embedding closeness is not your notion of closeness; neighbors may share topic words but not the narrow failure (should) [B11-025]. Fix: have an LLM extract app-specific features or a short summary per trace and embed that; the LLM can propose the features from a few failure examples (heuristic) [B11-026].
+  - Failure mode: shared topic words can bring traces close together even when they differ on the failure of interest (may) [B11-025]. Fix: have an LLM extract app-specific features or a short summary per trace and embed that; the LLM can propose the features from a few failure examples (heuristic) [B11-026].
 
 - **Find / summarize / search / plot boundary for AI assistants**: the assistant does mechanics, the human does analysis (should) [B11-035].
   - How: use Claude Code, Codex or notebook agents for loading, plotting, clustering, searching (may) [B11-027]; they may also draft rubrics or regexes from a few failure examples, summarize pasted clusters, and search traces for a described pattern (may) [B11-029]. Do not ask the agent why traces fail (should) [B11-032].
@@ -44,7 +44,7 @@ Error analysis is already data analysis. This chapter adds aggregate tools (EDA,
 
 ## Mental Models
 - **Think of every aggregate view as a reading list, not a verdict.** Clusters, charts and correlations tell you *which* traces to open next [B11-003, B11-036].
-- **Use a null clustering result as a diagnostic.** If clusters are indistinguishable or only echo known categories (condos vs houses), either the embedding misses the variation you care about or that variation is not the dominant axis (heuristic) [B11-005]; change what you embed, e.g. the final output instead of the query (may) [B11-006]. When clustering does separate, read a few representatives per cluster and ask what the differences imply about where the agent fails (should) [B11-004].
+- **Use a null clustering result as a diagnostic.** If clusters are indistinguishable or only echo known categories (condos vs houses), either the embedding misses the variation you care about or that variation is not the dominant axis (heuristic) [B11-005]; change what you embed, e.g. the final output instead of the query (may) [B11-006]. When distinct clusters emerge, the authors compare a few traces from each group for clues about where the agent may fail (heuristic) [B11-004].
 - **Think of an AI explanation as a hypothesis with good prose.** Causal claims stay hypotheses (should) [B11-033] until a single-variable change, scored on a golden set before and after, lowers that mode's failure rate; if it does not drop, reject the explanation (must) [B11-034].
 - **Use context size to choose the search method.** Direct in-context search by the agent is fine while traces fit its budget (a few thousand short traces); at tens of thousands, or with long traces, move to embeddings or an index (heuristic) [B11-031].
 
@@ -119,8 +119,8 @@ Real-estate assistant (the book's running example from Ch 3), reconstructed:
 - **Tukey's EDA / box plot**; **Simpson's paradox and stratified analysis** (external, for the confounder rule).
 
 ## Data-agent lens (ADAPTATION)
-- ADAPTATION (Mode B): per-trace metrics for a text-to-SQL agent: SQL attempts/retries, query latency, rows returned, schema-lookup calls, DB error codes, dialect, tables touched, judge pass/fail. Run the distribution, cross-tab, correlation and outlier moves on these [B11-007, B11-010, B11-013].
-- ADAPTATION (Mode B): cluster on the generated SQL or on extracted SQL features (join type, grain, date filter, aggregation) rather than on the NL question; question embeddings mostly cluster by table/topic name [B11-006, B11-025, B11-026].
+- ADAPTATION (Mode B): per-trace metrics for a text-to-SQL agent: SQL attempts/retries, query latency, rows returned, schema-lookup calls, DB error codes, dialect, tables touched, judge pass/fail. Possible analyses include distributions, cross-tabs, correlations and outlier checks [B11-007, B11-010, B11-013].
+- ADAPTATION (Mode B): question embeddings may group traces by topic or table name. If that hides the failure, try clustering on generated SQL or extracted features (join type, grain, date filter, aggregation) [B11-006, B11-025, B11-026].
 - ADAPTATION (Mode B): validate extracted features such as “wrong join” and “wrong grain” against hand labels before using them for clustering [B11-019]. Below 90% accuracy, treat the clusters as unreliable [B11-020]. For each candidate pattern, reviewing about 20 traces is a starting point. A criterion that holds in roughly 70–80% of them may warrant a new category [B11-016, B11-018].
 - ADAPTATION (Mode B): the harness's review queue always includes a random sample alongside judge-failures and outliers [B11-038].
 - ADAPTATION (Mode A): before reporting a "X drove the change" claim, the agent checks that the effect holds within obvious strata (segment, time window, mix/complexity) and says so, or downgrades the claim [B11-037].

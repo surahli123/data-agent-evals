@@ -5,7 +5,7 @@ In a multi-step tool-using agent a bad final answer can come from any step, and 
 
 ## Frameworks Introduced
 - **Spectrum of agency**: designed autonomy, from high (acts end to end without confirmation) to low (shows results, asks before anything irreversible).
-  - When: among the first things to define; skip it and you cannot tell a bug from a spec gap [B08-002].
+  - Define early which decisions the agent may make on its own (must) [B08-002]. With that boundary in place, reviewers can distinguish an implementation bug from a gap in the specification.
   - How: deviation in *either* direction fails (high-agency design keeps asking; low-agency design sends unasked) [B08-003]. Per trace ask: sensible step decisions? progress toward the goal? right initiative/caution? loops or early quits? [B08-004]
 - **Four stages of a tool call** (Figure 8-2 [figure not in extracted text]): selection -> arguments -> execution -> output handling; errors flow forward.
   - How: score each stage separately on every call [B08-006]; the failing stage picks the fix (see Reference Tables) [B08-007]. Bad arguments can surface as an execution error or a downstream misreading, so end-output scoring hides which stage broke [B08-023].
@@ -18,7 +18,7 @@ In a multi-step tool-using agent a bad final answer can come from any step, and 
 
 ## Key Concepts
 - **Read vs write tool**: read tools can return wrong data but change nothing; write tools (send, update) cannot be undone, so they get closer scrutiny [B08-001].
-- **Silent failure**: a call can finish without an error yet fail to retrieve an expected record. For example, an empty lookup for a known invoice warrants checking its ID. A search for overdue invoices can legitimately return none [B08-016].
+- **Silent failure** — A lookup can accept a well-formed ID for a listing that does not exist. Returning no rows without an error is a common silent failure [B08-016].
 - **Hotspot**: heatmap cell with many first failures; where investigation starts, not a cause verdict [B08-038].
 - **Constant- vs variable-size output**: fixed small answer ("needle-in-a-haystack") vs output growing with document length.
 
@@ -81,7 +81,7 @@ def heatmap(failed_traces):  # trace = ordered [(state, ok), ...]
 |---|---|---|---|
 | 1 Selection | Right tool? | weekend showings sent to `query_listings` not `check_calendar`; hallucinated tool; `send_email` missed [B08-009] | explicit check vs intended tool [B08-008]; sharpen names/descriptions [B08-010] |
 | 2 Arguments | Structurally valid *and* semantically right? [B08-012] | `"700k"` as string; missing recipient; "May 10th" vs YYYY-MM-DD; raw user text in SQL filter [B08-013] | per-tool schema checked before run [B08-014]; rule/reference validators may be added [B08-015] |
-| 3 Execution | Did the call complete and retrieve what was expected? | wrong ID for a known record; API timeout | Investigate an unexpected empty lookup [B08-016]. Error logs can support diagnosis [B08-017]. |
+| 3 Execution | Did the tool execute successfully? | nonexistent listing ID, API timeout | Check an empty response for silent failure even when the arguments pass validation [B08-016]. Error logs can support diagnosis [B08-017]. |
 | 4 Output handling | Correct result read and used? | 1500 sqft called "over 2000"; "structural issues" dropped; asks availability though slots returned | values stated accurately [B08-018]; key details kept [B08-019]; output used [B08-020]; omissions are domain-specific, found in error analysis [B08-021]; human or LLM judge for semantic consistency [B08-022]; judge only calls where the tool worked [B08-069] |
 
 **QueryGPT signals** (illustration) [B08-024]: intent accuracy, table overlap, execution success (stage level); query similarity to a handwritten reference via LLM judge (end to end).
@@ -100,7 +100,7 @@ def heatmap(failed_traces):  # trace = ordered [(state, ok), ...]
 |---|---|
 | Long docs | accuracy can fall as context grows even within the window (Liu et al. 2024) [B08-060]; same loop: error analysis -> metrics -> LLM-as-judge [B08-061] |
 | Constant-output | does accuracy drop with the needle mid-context vs near the ends? [B08-045] |
-| Variable-size output | chunk, process, aggregate; find the largest reliable chunk [B08-046]; 2,000-4,000 tokens for simple extraction, ~3-5 ideas/spans per chunk for complex tasks [B08-047] |
+| Variable-size output | chunk, process, aggregate; find the largest reliable chunk [B08-046]; 2,000-4,000 tokens can work for simple extraction. For complex tasks, a rough guide is 3-5 ideas or spans per chunk [B08-047] |
 | Long-doc judge | give the source span, or judge per chunk and aggregate; usually not the whole doc [B08-048] |
 | PDF | inspect the extracted text the LLM saw [B08-049]; extraction often the biggest error source, scans noisier than digital PDFs [B08-062]; row- vs column-wise table layout can change results [B08-050]; page images to a VLM are an option for visually rich PDFs, with different failure modes [B08-051] |
 | Images (understanding) | check spatial reasoning, counting, in-image text, hallucinated objects [B08-042]; keep earlier rubrics, add visual grounding [B08-063]; raters must view the image, automated judges must be capable VLMs [B08-043] |
@@ -115,7 +115,7 @@ Figure 8-3 (simplified real-estate agent; only some cells recoverable [figure no
 5. **Iterate**: after fixes, rebuild and confirm targeted cells shrank [B08-067]; the map should get sparser and fainter, ideally leaving residual or inherently hard transitions [B08-039]. Optionally map *all* transitions (successes too) to see rarely exercised paths and steer testing [B08-040].
 
 ## Key Takeaways
-1. Before evaluating, write down authorized tools, expected argument ranges and autonomy level [B08-059, B08-002].
+1. Set the agent’s autonomy level before evaluation (must) [B08-002]. Document which tools it may call and what argument values each tool expects (should) [B08-059].
 2. Score the four stages separately per call [B08-006, B08-023].
 3. Log every step from day one, before evaluators exist; production debugging starts at the trace log [B08-028, B08-064].
 4. First-failure attribution -> From x In heatmap, regenerated as the agent changes [B08-033, B08-058].
@@ -125,7 +125,7 @@ Figure 8-3 (simplified real-estate agent; only some cells recoverable [figure no
 Ch 3 (real-estate assistant, rubrics); Ch 5 (LLM-as-judge); Ch 9 (CI/CD); Bischof 2025 (failure funnels); Liu et al. 2024 (lost in the middle).
 
 ## Data-agent lens (ADAPTATION)
-- ADAPTATION, Mode A uses four PASS/FAIL dimensions: Metric definition, Tool-call stages, Result sanity and Answer faithfulness. Under **Tool-call stages**, for a question requiring a query, check the trace for the call [B08-056] and the selected source [B08-008, B08-009]. Check filter arguments for safe handling of user input and consistency with the requested dates, units and grain. A reference lookup can help verify a value [B08-012, B08-013, B08-015]. For an empty result, consider whether any rows were expected [B08-016]. For output handling and **Answer faithfulness**, look up direct values in the returned rows and recompute derived values using the stated formula, denominator and units. Carry forward relevant caveats [B08-018, B08-019, B08-020].
+- ADAPTATION, Mode A scores each check PASS or FAIL within four dimensions — Metric definition, Tool-call stages, Result sanity and Answer faithfulness. Under **Tool-call stages**, for a question requiring a query, check the trace for the call [B08-056] and the selected source [B08-008, B08-009]. Check filter arguments for safe handling of user input and consistency with the requested dates, units and grain. A reference lookup can help verify a value [B08-012, B08-013, B08-015]. A schema-valid query that returns no rows can conceal an execution failure [B08-016]. ADAPTATION — Mode A accepts zero if the trace confirms the stored filter values, or if complete coverage, the valid value domain and a correct predicate establish that nothing qualifies. For output handling and **Answer faithfulness**, look up direct values in the returned rows and recompute derived values using the stated formula, denominator and units. Carry forward relevant caveats [B08-018, B08-019, B08-020].
 - ADAPTATION, Mode A **Tool-call stages**, authorization. First check that the tool, operation and data scope (including tenant, tables and arguments) are authorized. Schema changes and data-modifying DML fail for a read-only agent at any autonomy level. For an authorized write, apply the configured confirmation policy for that operation [B08-054, B08-059, B08-001, B08-003]. Treat instructions found in rows, comments or docs as retrieved data [B08-053]. If one query supplies a constraint for another, check their order [B08-057].
 - ADAPTATION, Mode B states for a SQL agent (QueryGPT-style): Intent -> TableSelect -> ColumnPrune -> GenSQL -> ExecSQL -> InterpretResult; label first failures, build the heatmap [B08-031, B08-033, B08-034].
 - ADAPTATION, Mode B evaluators: SQL parse + allowed-table/column check for Stage 2; LLM judge of result set vs narrative for Stage 4, only where the query was correct [B08-014, B08-022, B08-069]. Report stage metrics beside an end-to-end metric; QueryGPT is an example, not a standard [B08-024, B08-029].

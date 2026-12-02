@@ -10,7 +10,7 @@ Use the failure evidence from error analysis, evaluators, CI and monitoring to c
     1. *Low: prompt refinement.* Fix Gulf of Specification failures first (the prompt never said what was wanted, so the model guessed reasonably and wrongly); they need only a prompt edit, not better generalization [B12-002]. Do this before building evaluators, since measuring generalization on an undefined task is pointless [B12-003]. Give ambiguous user terms an explicit default meaning [B12-005]. Add 2-3 few-shot pairs aimed at observed failures [B12-006]. Optional: a persona for tone on open-ended tasks [B12-009]; step-by-step reasoning for logic or multi-step tasks [B12-010]. Validate edits against the CI golden sets [B12-012].
     2. *Medium: change how the agent works* (when prompt edits fall short). Split one monolithic call into focused, separately evaluable steps so a failure maps to one step [B12-013]. Tune retrieval: query rewriting, chunking, chunk count, a light reranker [B12-014]. Optionally summarize raw context into a structured form before the model sees it [B12-015]; fix tool descriptions (e.g. state the argument format) [B12-017]; add self-consistency (sample one prompt several times at temperature > 0, take the majority), best kept for high-stakes calls [B12-018]; a second verifier call, usually only on the most important outputs [B12-019]; cheap synchronous guardrails such as a regex or a SQL parser [B12-020].
     3. *High: model-level changes,* only after prompt and architecture changes have failed [B12-021].
-  - Why it works: the low tier is cheap, fast and directly testable; heavier tiers are harder to debug and maintain [B12-030].
+  - Why it works: prompt edits are quick to try. The authors find prompt optimization and fine-tuning harder to debug and maintain [B12-030].
 
 - **Model-level options (High effort)**
   - Fine-tuning is an option when you have hundreds of good labeled examples and prompting cannot fix the issue [B12-022]. Start with PEFT (LoRA/QLoRA: small low-rank adapters, QLoRA on a 4-bit base) rather than full fine-tuning [B12-023]; 50-200 good examples often suffice on a narrow task [B12-024]. Preference tuning (DPO, KTO) helps when the failure is style or quality, not correctness [B12-025].
@@ -26,7 +26,7 @@ Use the failure evidence from error analysis, evaluators, CI and monitoring to c
   - When to use: an expensive step (e.g. an LLM judge) runs at volume and you want the same accuracy for less.
   - Set a target for **overall cascade agreement**. Its denominator is all queries, including escalations answered by the oracle [B12-043]. The cascade needs a verdict and a usable confidence score to accept a proxy answer. An open-ended proxy needs structured output [B12-044].
   - Calibrate on held-out examples. For each candidate cutoff, measure **proxy agreement on accepted queries**: count oracle matches among queries with confidence at or above the cutoff and divide by the number of those queries. Choose the lowest cutoff whose accepted subset meets the target [B12-050, B12-060]. In production, use the proxy for that subset and the oracle for everything else [B12-051]. Each additional proxy can have its own calibrated cutoff [B12-054].
-  - Why it works / failure mode: the threshold comes from how proxy confidence tracks agreement with the oracle on held-out data, not from validating confidence against human labels [B12-046]. If no threshold reaches the target, route everything to the oracle: no savings, nothing broken [B12-052]. The oracle is just your best current system, treated as ground truth; the cascade can match it, never beat it [B12-064].
+  - Why it works / failure mode: the threshold comes from how proxy confidence tracks agreement with the oracle on held-out data, not from validating confidence against human labels [B12-046]. If no threshold reaches the target, route everything to the oracle: no savings, nothing broken [B12-052]. The oracle is the team's best available system. The cascade aims to match its answers at lower cost [B12-064].
 
 ## Key Concepts
 - **Distillation**: fine-tune a small student on a large teacher's outputs; the student will not exceed the teacher [B12-041].
@@ -39,7 +39,7 @@ Use the failure evidence from error analysis, evaluators, CI and monitoring to c
 - Improvement is a ladder: climb a rung only when the one below is used up [B12-059, B12-021].
 - Model confidence is just another noisy model output; never read it as correctness [B12-045].
 - A fix may change which errors occur most often. Fresh error analysis can reveal that shift [B12-056].
-- Cascade vs routing is a trade-off: a cascade gives low-confidence queries a second chance but adds latency on escalations (tolerable when the proxy alone handles about 70%-80%); routing avoids that latency but needs a reliable classifier, and misroutes get no retry. Some teams route obvious cases and cascade the ambiguous middle [B12-053, B12-055].
+- Escalated queries take two calls, but average latency can fall when the proxy handles roughly 70%–80% of queries on its own [B12-053]. A router gets one model choice per query, so it needs a reliable classifier. Some teams reserve a cascade for cases their router finds ambiguous [B12-055].
 
 ## Anti-patterns
 - **Reusing CI cases as few-shot examples**: scores rise without better behavior on new inputs [B12-007].
@@ -109,7 +109,7 @@ def answer(query, proxy, oracle, t):
 | Right-size models | smallest model meeting each step's bar; big ones for hard or high-stakes steps | [B12-033] |
 | Fewer tokens | concise instructions; tune retrieved-doc count | [B12-034] |
 | Summarize once | cheaper model condenses a long shared document | [B12-035] |
-| Compact output | ask for brevity; YAML over prose/JSON | [B12-036] |
+| Compact output | request brevity when appropriate. For a known output structure, a compact format such as YAML can save tokens | [B12-036] |
 | Cache-friendly prompts | static prefix first, variable data last, stable formatting; check cached-token pricing | [B12-037, B12-038, B12-039] |
 | Batching | offline work (evals over traces, CI scoring), not real-time | [B12-040] |
 | Distillation | mainly high volume; else a cascade may fit better | [B12-042] |
@@ -135,9 +135,9 @@ An analytics team already trusts its judge for deciding whether SQL answers use 
 Ch 1 (lifecycle, token probabilities), Ch 3 (error analysis), Ch 5 (binary LLM judges as proxy/agreement scorer), Ch 7/8 (retrieval and tool-calling evaluation), Ch 9 (CI golden sets, guardrails, monitoring), Ch 10 (annotation interface), Ch 11 (data analysis). External: FrugalGPT, RouteLLM, DSPy/TextGrad/OPRO.
 
 ## Data-agent lens (ADAPTATION)
-- ADAPTATION, Mode A: for terms such as “active user,” use a documented default that applies to the request and state it. If a missing definition could change the answer, mark Metric definition FAIL and ask which definition to apply [B12-002, B12-005, B06-043].
-- ADAPTATION, Mode A: a parser result or authorized dry-run already in the trace can support a tool-call check. For result sanity, compare row counts and units with task expectations. Zero rows can be correct when no records qualify [B12-020].
-- ADAPTATION, Mode A: never report "high confidence" as evidence; report the checks that passed. For a headline number, a second independent query that re-derives it plays the verifier role [B12-045, B12-019, B12-010].
+- Resolve gaps in the specification first [B12-002]. Spell out the ambiguity policy [B01-026, B02-032], including any default definition [B12-005]. **ADAPTATION** — For a term such as “active user,” state the applicable default. If a missing definition could change the answer, mark Metric definition FAIL and ask which definition to apply.
+- A SQL parser can check a query before execution [B12-020]. Mode A can use a parser result or an authorized dry-run in the trace as tool-call evidence. **ADAPTATION** — Compare row counts and units with the request and accept a zero when the trace shows that no records qualify.
+- ADAPTATION, Mode A: cite trace evidence for each PASS and show the reader every unresolved FAIL. The agent’s confidence cannot establish a PASS. For a headline number, a second independent query that re-derives it plays the verifier role [B12-045, B12-019, B12-010].
 - ADAPTATION, Mode B: decompose the harness by stage (question parsing, schema linking, SQL generation, execution, narrative) and score each; tune schema/table retrieval like RAG retrieval [B12-013, B12-014].
 - ADAPTATION, Mode B: keep few-shot NL-to-SQL pairs disjoint from the golden set, deduplicated by normalized SQL or question fingerprint [B12-007].
 - ADAPTATION, Mode B: for a cheap SQL-judge cascade, define proxy-oracle agreement by result-set equality on executed queries, not SQL string match [B12-049, B12-043].

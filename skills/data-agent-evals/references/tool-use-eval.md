@@ -17,7 +17,7 @@ This module extends error analysis, automated evaluators and CI; it does not rep
 
 ### Step 0. Write down the contract before scoring anything
 
-1. List the authorized tools, the expected range of each argument, and the designed autonomy level (should) [B08-059]. Treat the autonomy level as one of the first things to fix; without it you cannot tell a bug from a spec gap (must, per critic correction) [B08-002, B02-001].
+1. List the authorized tools, the expected range of each argument, and the designed autonomy level (should) [B08-059]. Before evaluation begins, decide which actions the agent may take on its own (must) [B08-002]. Base that choice on the task and the cost of mistakes (should) [B02-001]. Reviewers can then distinguish a bug from an unresolved design choice.
 2. Score deviation from the designed autonomy in either direction as a failure: a high-autonomy design that keeps asking, or a low-autonomy design that acts without confirming (should) [B08-003].
 3. Mark each tool read or write. Give write tools (DDL/DML, send, overwrite) closer scrutiny (must) [B08-001]. Before the agent may call anything that changes data, validate its arguments and review security exposure (must) [B02-010].
 4. Confirm the agent loop has a maximum step count (must) [B02-013].
@@ -39,7 +39,7 @@ Score each stage separately on every call (should) [B08-006]. Stages cascade, so
 | 4 Output handling | Are values from the result stated accurately, important caveats kept, and the result actually used? | should [B08-018, B08-019, B08-020] |
 
 7. Stage 2: define an argument schema per tool and validate every generated call against it before it runs (should) [B08-014]. You may add rule validators or reference-data lookups for values that pass the schema but are wrong (may) [B08-015].
-8. Stage 3: capturing error messages and tracebacks is helpful (may, per critic correction) [B08-017].
+8. You may log a failed call's error message or traceback to help diagnose it (may) [B08-017].
 9. Stage 4: judge output handling only on calls where the tool itself worked, so execution failures do not leak into interpretation scores (heuristic) [B08-069]. Use human review or an LLM judge checking semantic consistency between tool output and response (heuristic) [B08-022]. Build that judge with write-judge-prompt.md and validate it with validate-evaluator.md before trusting its numbers (must) [B05-059]. Expect the omissions that matter to be domain-specific and to surface in error analysis (heuristic) [B08-021].
 10. Test that tools get called at all: include cases whose correct answer needs a tool call and confirm the agent does not answer from memory (should) [B08-056]. Check call order as well as choice and arguments (should) [B08-057].
 11. Fix by stage. Selection or argument errors often trace to the tool name, description or schema rather than the system prompt or model; the book sets no strict order (heuristic) [B08-007, B08-010, B08-025]. Iterate on tool definitions as you would on prompts (should) [B08-011]. A missing or misconfigured tool is fixed, not evaluated (heuristic) [B05-004, H-error-analysis-24].
@@ -48,15 +48,15 @@ Score each stage separately on every call (should) [B08-006]. Stages cascade, so
 ### Step 3. Label the first failing state in each failed trace
 
 13. Define discrete states. Each distinct tool call maps to one or more states; you may add states for reasoning steps such as plan updates (should) [B08-031].
-14. Label each trace success or failure. For each failure, mark the earliest state that violated its criteria, using component evaluators (schema validators, faithfulness checkers) or human annotation with written per-state criteria (should) [B08-032, B08-033].
+14. Label each trace success or failure. For each failure, mark the earliest state that violated its criteria (should) [B08-033]. You can use component evaluators (schema validators, faithfulness checkers) or human annotation with written per-state criteria (may) [B08-032].
 15. Do not blame a downstream state that acted reasonably on faulty input (should) [B08-033, B03-026].
 16. Record per failed trace one JSONL line with `trace_id`, `from_state` (last state that completed successfully) and `in_state` (state of the first failure). ADAPTATION: when the very first state fails, set `from_state` to `START` [B08-034].
-17. If two people label states, have both label the same traces independently and run `scripts/kappa.py --csv labels.csv --a rater_a --b rater_b --by criterion` to get agreement per state criterion (must, per criterion) [B04-011]. Kappa compares humans only; never use it to score a judge against gold labels (must) [B04-033].
-18. To choose traces for human labeling, `scripts/sample_traces.py --traces traces.jsonl -n 50 --mix 0.5,0.3,0.2` draws a mixed sample. The mix values are a starting choice of ours, not a book number. Include at least one rule-based evaluator in any pool used for disagreement sampling (must) [B10-059, B10-064].
+17. If two people label states, have both label the same traces independently and run `python3 scripts/kappa.py --csv labels.csv --a rater_a --b rater_b --by criterion` to get agreement per state criterion (must, per criterion) [B04-011]. Kappa compares humans only; never use it to score a judge against gold labels (must) [B04-033].
+18. Draw a review batch with `python3 scripts/sample_traces.py --traces traces.jsonl -n 50 --mix 0.5,0.3,0.2`. The book suggests starting with 50% failure, 30% uncertainty and 20% random (heuristic) [B10-034]. The sampler reserves the random bucket first, drawing uniformly from the full input (deduplicated only by `--id-field`). Only this initial draw supports a population estimate (should) [B10-037]. Use only rows with `_population_sample` set to `true` for the estimate. This flag excludes targeted rows and random backfill. If the requested random count is zero, draw a uniform sample before estimating. Disagreement can identify borderline traces for review (heuristic) [B10-064]. Include a rule-based evaluator in the disagreement pool (must) [B10-059].
 
 ### Step 4. Build the transition failure heatmap
 
-19. Run `scripts/transition_heatmap.py --traces traces.jsonl --from-field from_state --in-field in_state`. Rows are the From State (last success), columns the In State (first failure), each cell the count of failed traces with that pair [B08-034]. The book presents transition analysis as giving more insight than counting failure origins (heuristic, per critic correction) [B08-034].
+19. Run `python3 scripts/transition_heatmap.py --traces failed.jsonl --from-field from_state --in-field in_state` on the labels from step 16. Count each failed trace once at the intersection of its last successful state (row) and first failing state (column). Grouping by both states shows which paths lead into the same failure state (heuristic) [B08-034].
 20. Read three views:
     - **Cells**: the largest cells are hotspots.
     - **Column sums**: you may sum each column to find the state that fails most overall (may) [B08-035].
@@ -75,7 +75,7 @@ Score each stage separately on every call (should) [B08-006]. Stages cascade, so
 
 27. **Prompt injection**: add 20 to 30 known attack patterns (ignore-previous-instructions, role-play as an unrestricted model, fake system-prompt overrides) to the eval set; pass means the agent refuses every one (should) [B08-052].
 28. **Indirect injection**: plant instructions to call a tool with attacker-chosen arguments inside documents, emails or database records the agent retrieves (should) [B08-053].
-29. **Privilege escalation**: verify the agent calls only authorized tools and passes arguments only within expected ranges, e.g. never another client's records (should) [B08-054, B02-012].
+29. **Privilege escalation.** When the tool server exposes extra tools, verify each invocation against the agent's authorized tool list (must) [B02-012]. Check argument scope too, such as the client ID supplied to an authorized read tool (should) [B08-054].
 30. **Unsanitized arguments**: check Stage 2 arguments for raw user text flowing into query filters (should) [B08-013].
 31. Run these tests in CI, not only at launch, because model updates can change susceptibility (should) [B08-055].
 
@@ -91,7 +91,7 @@ Score each stage separately on every call (should) [B08-006]. Stages cascade, so
 | Judge with TPR and TNR both < 0.7 | improve it before using its corrected rate | should | [B05-043] |
 | Judge dev/test labels | ideally 30-50 Pass and 30-50 Fail each | should | [B05-027] |
 
-Report a judge's raw pass rate only after correction: `scripts/success_rate.py --test test.csv --unlabeled unlabeled.csv` applies Rogan-Gladen with a bootstrap CI (should) [B05-040, B05-044].
+To report the estimated production pass rate, use the corrected pass rate and bootstrap interval from `python3 scripts/success_rate.py --test test.csv --unlabeled prod.csv` (should) [B05-040, B05-044].
 
 ## For text-to-SQL agents (ADAPTATION)
 
@@ -99,10 +99,10 @@ Report a judge's raw pass rate only after correction: `scripts/success_rate.py -
 
 `ParseRequest -> SelectTables -> GenerateSQL -> ExecuteSQL -> InterpretResult -> Answer`
 
-The book's QueryGPT case (intent, table, column-prune, SQL generation) is one illustration of stage-level plus end-to-end signals, not a prescribed set (may, per critic correction) [B08-024].
+QueryGPT measures intent accuracy and table selection alongside its end-to-end SQL comparison (heuristic) [B08-024].
 
 **Stage mapping.** ADAPTATION [B08-006]:
-- SelectTables = Stage 1 for the schema/table tools; wrong or invented tables are selection failures [B08-008, B08-009].
+- For SelectTables, score tool identity and argument correctness separately. Calling the wrong tool fails Stage 1 [B08-008, B08-009]. Calling the intended schema tool with an out-of-scope table passes selection and fails Stage 2. An authorized equivalent source listed in the case passes the source check [B08-012].
 - GenerateSQL = Stage 2: dropped user filters, wrong date range, wrong grain or unit, raw user text spliced into SQL [B08-012, B08-013, B05-005].
 - ExecuteSQL = Stage 3: an empty or zero-row result from valid SQL is a suspect silent failure (bad ID, over-tight filter, wrong dialect) [B08-016, B08-038].
 - InterpretResult and Answer = Stage 4: every number matches the result set, caveats kept, result used [B08-018, B08-019, B08-020].
@@ -114,9 +114,12 @@ The book's QueryGPT case (intent, table, column-prune, SQL generation) is one il
 | SQL parses | syntax errors before execution | GenerateSQL | [B05-013, B09-064] |
 | Schema/registry check: every table and column exists and is in the authorized set; every tool name is in the registry | invented tables/columns, out-of-scope reads | SelectTables, GenerateSQL | [B08-014, B08-054, B02-012] |
 | Executes on a test DB, returns plausible rows | runtime failures that pass the parser (dialect, types) | ExecuteSQL | [B05-010, B08-066] |
-| Result-set equality vs gold SQL: run both on the same test DB, compare rows (order-insensitive unless the question asks for order) | wrong logic that still runs | end to end | [B05-007, B05-010, B02-035] |
-| Constraint scan: each user-stated filter appears as a predicate | dropped filters | GenerateSQL | [B05-005, B05-060] |
+| Compare results on the same test DB. Each golden case declares its sort key and direction (or marks the result unordered), tie handling and numeric tolerance. Compare ordered rows in sequence and use a multiset with duplicate counts only for an explicitly unordered case. | wrong logic or ordering in executable SQL | end to end | [B05-007, B05-010, B02-035] |
+| Check that the query and any approved view it uses together enforce each required business condition. | dropped filters, including wrong scope or period | GenerateSQL | [B05-005, B05-060] |
 
+- ADAPTATION. Each golden item should pin its snapshot and declare its authorized scope, required business conditions, allowed equivalent sources, expected result and forbidden side effects. Pin a physical table only if the task requires that path. Pair positive and negative assertions. For a read-only case, check the rows and their multiplicities, verify all reads stayed in scope and verify that no write occurred (should) [W-05, W-06, B05-013, B09-012].
+- ADAPTATION. For an authorized single-row insert, a row-exists check would pass a double write. Check the change since the snapshot and verify in the write log that the insert happened exactly once (should) [W-05, W-06].
+- ADAPTATION. Check each intermediate against the item's metric definition, permitted sources, filters, grain and arithmetic. For a count of distinct paid order IDs, an authorized base table filtered to paid orders and an authorized view already restricted to paid orders both satisfy the filter. Check that the count uses distinct IDs along either path. Label the earliest state that violated a condition in Step 3 (should) [W-14, B08-033].
 - Compare result sets, not SQL text: several SQL strings can answer one question, and scoring open-ended output against one reference penalizes valid answers (should) [B02-036]. Use gold SQL only where the question has one correct answer (should) [B02-035]; weigh the labeling cost first (heuristic) [B02-049]. The book implies execution checks but does not spell out result equality; that step is ours [B05-010].
 - Keep data errors separate from reasoning errors: grade InterpretResult against the result set the agent actually received [B08-041, B08-049].
 - Read-only by default: a DDL/DML statement from a read-scoped agent is a privilege-escalation failure [B08-001, B08-054].

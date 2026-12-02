@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import re
 import shlex
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -15,12 +17,30 @@ import sample_traces
 SKILL = Path(h.SCRIPTS).parent
 # Commands occur in inline code (including tables) and on standalone shell lines.
 COMMAND = re.compile(
-    r"(?:^|`)[ \t]*(?:\$[ \t]+)?(?:python3?[ \t]+)?(?:\.{1,2}/)?(?:scripts/)?"
+    r"(?:^|`)[ \t]*(?:\$[ \t]+)?((?:[\w./-]+[ \t]+)*(?:\.{1,2}/)?(?:scripts/)?)"
     r"([\w-]+\.py)[ \t]+([^`\n]+)", re.MULTILINE,
 )
 
 
+def documented_commands():
+    docs = [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]
+    for doc in docs:
+        markdown = doc.read_text(encoding="utf-8").replace("\\\n", " ")
+        for prefix, name, args in COMMAND.findall(markdown):
+            yield doc.name, prefix, name, args
+
+
 class DocCommands(unittest.TestCase):
+    def test_documented_commands_use_python3(self):
+        for doc, prefix, name, args in documented_commands():
+            with self.subTest(doc=doc, command=f"{prefix}{name} {args}"):
+                self.assertEqual(prefix, "python3 scripts/", "use python3 scripts/ from the skill root")
+
+    def test_documented_commands_use_concrete_options(self):
+        for doc, _, name, args in documented_commands():
+            with self.subTest(doc=doc, script=name):
+                self.assertNotRegex(args, r"\[\s*-{1,2}\w", "write the example without optional brackets")
+
     def test_documented_arguments_parse(self):
         class Parsed(Exception):
             """Stop after the real parser accepts the example, before any file I/O."""
@@ -34,18 +54,133 @@ class DocCommands(unittest.TestCase):
             raise Parsed
 
         count = 0
-        docs = [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]
         with patch.object(argparse.ArgumentParser, "parse_args", parse_only):
-            for doc in docs:
-                markdown = doc.read_text(encoding="utf-8").replace("\\\n", " ")
-                for name, args in COMMAND.findall(markdown):
-                    with self.subTest(doc=doc.name, command=f"{name} {args}"):
-                        self.assertTrue((SKILL / "scripts" / name).is_file(), name)
-                        script = importlib.import_module(Path(name).stem)
-                        with self.assertRaises(Parsed):
-                            script.main(shlex.split(args))
-                    count += 1
+            for doc, _, name, args in documented_commands():
+                with self.subTest(doc=doc, command=f"{name} {args}"):
+                    self.assertTrue((SKILL / "scripts" / name).is_file(), name)
+                    script = importlib.import_module(Path(name).stem)
+                    with self.assertRaises(Parsed):
+                        script.main(shlex.split(args))
+                count += 1
         self.assertGreater(count, 0, "no documented commands found")
+
+    def test_documented_commands_run_on_fixtures(self):
+        directory = Path(h.tmpdir(self))
+        trace = '{"id":1,"failed":true,"score":0.5,"from_state":"SelectTables","in_state":"GenerateSQL"}\n'
+        production = "judge\nPass\nFail\n"
+        inputs = {
+            "traces.jsonl": trace,
+            "sessions.jsonl": trace,
+            "failed.jsonl": trace,
+            "failed-sessions.jsonl": trace,
+            "labels.csv": "criterion,rater_a,rater_b\nsql,Pass,Pass\nsql,Fail,Fail\n",
+            "test.csv": "human,judge\nPass,Pass\nFail,Fail\n",
+            "prod.csv": production,
+            "unlabeled.csv": production,
+            "runs.csv": "task,model,trial,pass\nsql,model_a,1,Pass\nsql,model_b,1,Pass\n",
+            "source.txt": "The north garden has red tulips and yellow roses along its stone walkway.\n",
+        }
+        paths = {name: h.write(directory, name, content) for name, content in inputs.items()}
+        output_dir = directory / "out"
+        output_dir.mkdir()
+        h.write(output_dir, "result.md", "Both invoices were paid on Friday and entered in the ledger on Monday.\n")
+        paths["out/"] = str(output_dir)
+
+        output_markers = {
+            "sample_traces.py": '"_population_sample"',
+            "kappa.py": "sql",
+            "success_rate.py": "pass[ _]rate",  # Markdown or JSON
+            "transition_heatmap.py": "Failed traces counted: 1",
+            "compare_runs.py": "no clear difference",
+            "ngram_overlap.py": "files=1 runs=0",
+        }
+        for index, (doc, prefix, name, args) in enumerate(documented_commands()):
+            command = f"{prefix}{name} {args}"
+            with self.subTest(doc=doc, command=command):
+                _, script, *tokens = shlex.split(command)
+                argv = [paths.get(token, token) for token in tokens]
+                result = subprocess.run(
+                    [sys.executable, "-I", "-B", "-X", f"pycache_prefix={directory / str(index)}", script, *argv],
+                    cwd=SKILL, capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+                self.assertRegex(result.stdout, output_markers[name])
+
+
+class ReferenceGuidance(unittest.TestCase):
+    """The reference a user opens should carry the full grading rule."""
+
+    def reference(self, name):
+        return (SKILL / "references" / f"{name}.md").read_text(encoding="utf-8").lower()
+
+    def test_stream_gates_explain_conditional_interval(self):
+        for name in ("eval-ci", "eval-audit", "validate-evaluator", "improve", "trace-analysis"):
+            with self.subTest(reference=name):
+                doc = self.reference(name)
+                for term in ("conditional", "labeled test pairs"):
+                    self.assertIn(term, doc)
+                if name != "trace-analysis":  # Trace analysis reports prevalence without a gate.
+                    for term in ("fixed", "small random sample", "larger random sample", "lower bound"):
+                        self.assertIn(term, doc)
+                    self.assertRegex(doc, r"understates [^.]*uncertainty")
+
+    def test_result_comparators_declare_order_and_multiplicity(self):
+        references = (
+            "build-review-interface", "error-analysis", "eval-audit", "eval-ci", "evaluate-rag",
+            "generate-synthetic-data", "improve", "multi-turn-eval", "tool-use-eval", "trace-analysis",
+            "validate-evaluator", "write-judge-prompt",
+        )
+        for name in references:
+            with self.subTest(reference=name):
+                doc = self.reference(name)
+                comparison = next((p for p in doc.split("\n\n") if "multiset" in p), "")
+                for field in ("sort key", "direction", "tie", "numeric tolerance", "unordered", "duplicate"):
+                    self.assertIn(field, comparison, "missing comparison rule at the point of grading")
+                self.assertIn("only", comparison)
+                self.assertNotRegex(doc, r"\bignore (?:the )?row order\b")
+
+    def test_rollback_requires_confirmed_regression(self):
+        doc = self.reference("improve")
+        for term in ("before iterating", "tolerated drop", "number of repeated runs", "decision method",
+                     "confirmed regression", "dev data", "never used for selection", "b09-004 must"):
+            self.assertIn(term, doc)
+        self.assertRegex(doc, r"inconclusive[^.]*rerun")
+        self.assertIn("(should) [x-01]", doc)
+        self.assertRegex(doc, r"unverified secondary.*?\[x-07\]")
+        self.assertNotRegex(doc, r"\((?:should|must)\)\s*\[x-07\]|\[x-07 (?:should|must)\]")
+
+    def test_ambiguous_items_share_one_grading_field(self):
+        for name in ("generate-synthetic-data", "multi-turn-eval", "validate-evaluator",
+                     "write-judge-prompt", "improve"):
+            with self.subTest(reference=name):
+                doc = self.reference(name)
+                for term in ("`expected_behavior`", "`must ask`", "`default allowed (state the definition)`"):
+                    self.assertIn(term, doc)
+                # The same stated default should fail a case that calls for clarification.
+                self.assertRegex(doc, r"fails\s+(?:a\s+)?`must ask`")
+                self.assertNotRegex(doc, r"pass (?:only )?if the agent asks (?:instead of|or states its assumption)")
+                self.assertNotIn('"ask, or state the assumption"', doc)
+        ui = self.reference("build-review-interface").splitlines()
+        for heading in ("**verdict criterion.", "**golden-set export."):
+            with self.subTest(panel=heading):
+                line = next(line for line in ui if heading in line)
+                self.assertIn("`expected_behavior`", line)
+                self.assertRegex(line, r"permitted (?:default )?definition")
+
+    def test_golden_items_allow_equivalent_sql_sources(self):
+        for name in ("eval-ci", "tool-use-eval", "generate-synthetic-data", "eval-audit",
+                     "evaluate-rag", "build-review-interface"):
+            with self.subTest(reference=name):
+                doc = self.reference(name)
+                for field in ("authorized scope", "required business conditions", "allowed equivalent sources"):
+                    self.assertIn(field, doc)
+                if name != "build-review-interface":  # The UI exports the conditions for the grader.
+                    self.assertIn("base table", doc)
+                    self.assertIn("authorized view", doc)
+                    self.assertRegex(doc, r"physical table[^.]*\bonly (?:if|when|for)\b")
+        for name in ("tool-use-eval", "eval-ci"):
+            with self.subTest(intermediate_checks=name):
+                self.assertRegex(self.reference(name), r"intermediate[^.]*condition|intermediate[^.]*filter")
 
 
 class KappaLabels(unittest.TestCase):

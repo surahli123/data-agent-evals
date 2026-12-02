@@ -10,7 +10,7 @@ Error analysis is the **Analyze** step of the Analyze-Measure-Improve lifecycle.
   - No single procedure is correct. You may weight the stages to suit your team and how hard the app is to evaluate, but avoid the pitfalls listed under Anti-patterns. [B03-062]
 - **Open coding, then axial coding** (taken from grounded theory and applied loosely, not as the full method):
   - Open coding: per trace, write a short free-form note (a phrase or a couple of sentences, any format). Categories should emerge from the data, not from a list you start with (should). [B03-024]
-  - Flag wrong outputs, surprising actions and anything that feels off. Treat each note as a possible failure-mode signal and favor speed over polish (should). [B03-058]
+  - A quick note might flag a wrong output, a surprising action or behavior that feels off. Each can point to a failure mode (may). [B03-058]
   - Judge from the user's side: were they served, and did the reply answer the ask? Record what is wrong. Do not diagnose causes or plan fixes yet (should). [B03-025]
   - Axial coding: cluster similar codes into higher-order recurring modes (should). Split look-alikes whose causes and fixes differ (should). Treat the first pass as provisional (heuristic). [B03-032, B03-033, B03-034]
   - End axial coding with distinct modes, each with representative examples to anchor later labeling (should). [B03-039]
@@ -25,9 +25,9 @@ Error analysis is the **Analyze** step of the Analyze-Measure-Improve lifecycle.
   - Alternative: a deep set of 10-20 hand-crafted queries works if you keep enriching it and iterate on it (may). [B03-017]
 - **Saturation**: the stop signal is the point where new traces stop yielding new error categories. Start near 100 traces, keep going while new types appear (heuristic). Complex multi-tool agents may need more traces than simple apps, which saturate earlier (heuristic). Two serious rounds of open coding plus reannotation often get close to theoretical saturation, and more passes over the same data pay less and less (heuristic). [B03-004, B03-005, B03-047]
 - **Structured labeling matrix**: traces x modes with 1/0 cells.
-  - Relabel traces against the complete list of modes. If an LLM helped group the open codes, check that reviewers apply the resulting labels consistently across traces. [B03-040]
+  - Relabel traces against the complete list of modes. If an LLM helped group the open codes, verify that reviewers apply the resulting definitions consistently to every trace (must) [B03-040].
   - Match the observations in each open code to the applicable modes. In tr-044 the reviewer recorded both a missed budget limit and a tone problem, so both columns are marked. [B03-061]
-  - Use one binary column per mode (should). Prevalence = traces with mode / total traces, and it guides where to improve. Slicing by dimension is optional (should). [B03-042, B03-043]
+  - Use one binary column per mode (should). [B03-042] To help choose where to focus, you can calculate the share of traces with a given mode, overall or by dimension (may). [B03-043]
   - Adjust or split definitions when traces do not fit cleanly (may). [B03-044]
 - **First-failure vs targeted exhaustive labeling**: start with the first failure you see. A single upstream error can explain several later symptoms [B03-026]. First-failure labels can miss other modes that appear later. To measure a particular fix, revisit the traces for every occurrence of that mode [B03-049]. Experienced reviewers may choose to label all failures from the start [B03-050].
 
@@ -51,7 +51,7 @@ Error analysis is the **Analyze** step of the Analyze-Measure-Improve lifecycle.
 ## Anti-patterns
 - **No traces yet, analysis anyway**: error analysis cannot begin without a trace dataset (must). [B03-003]
 - **Unrepresentative inputs** (the most common early mistake): the query set should reflect real diversity and difficulty, or traces show no serious failures or the wrong ones (should). [B03-051]
-- **Thin production sample**: prefer production traces when you have them (should). Cover features and input types: random sampling for small sets, embedding or keyword clusters for large ones (should). Add bad-experience sessions such as thumbs-down, repeated rephrasing, or switching channels (should). Ask domain experts which queries are hardest (should). [B03-006, B03-007, B03-008, B03-009]
+- **Thin production sample**: prefer production traces when you have them (should). [B03-006] Aim to cover varied features and input types. Options include random sampling for small sets or sampling across embedding or keyword clusters for large sets (may). [B03-007] Add bad-experience sessions such as thumbs-down, repeated rephrasing, or switching channels (should). [B03-008] If domain experts are available, ask which queries are hardest (should). [B03-009]
 - **Grouping while open coding**: keep notes raw and do the sorting in axial coding (must). [B03-028]
 - **LLM-generated taxonomy from scratch**: never do it. LLM priors favor generic buckets and miss app-specific failures (must). [B03-035]
 - **Generic research labels or vendor metrics in place of open coding** (hallucination, instruction following, verbosity): these miss the damaging app-specific errors (should). [B03-052]
@@ -91,7 +91,7 @@ print(df.groupby("scenario")[modes].mean())             # prevalence by dimensio
 | Threshold | Value |
 |---|---|
 | Starting traces | ~100; saturation decides [B03-004] |
-| Saturation check | read 60, last 20 all known modes -> likely saturated [B03-004] |
+| Saturation example | of 60 traces reviewed, the last 20 reveal no new modes: likely saturated [B03-004] |
 | Open-coding stop | >=20 problematic traces labeled AND no new modes (heuristic) [B03-031] |
 | Dimensions to start | 3 [B03-015] |
 | Hand tuples / scaled set | ~20 / 100+ [B03-016] |
@@ -103,27 +103,27 @@ Real estate CRM assistant (Tables 3-1, 3-2).
 2. **Tuple to query**: (property search, investor, ambiguous) becomes a vague request for showings of "good" properties in a county. (first-time buyer, specific) becomes a 3-bed, sub-$600k, pet-friendly search near downtown.
 3. **Predict first**: before running, you may note for each query what you expect and where it will break, then compare with the real traces to expose hidden assumptions. [B03-021]
 4. **Open codes** (paraphrased kinds from Table 3-1): requested filter dropped from SQL; blocked calendar slot proposed; wrong-persona email tone; listing facts contradicting the retrieved record; ungrounded price advice; a "quick summary" answered at length; a draft request that ended in an actual send.
-5. **Axial**: ignored budget and missing bedroom count merge into *violation of user constraints*. Invented property features and invented client activity split into *hallucinated listing metadata* and *hallucinated user actions*.
+5. **Axial**: ignored budget and missing bedroom count merge into *violation of user constraints*. Invented property features and invented client activity need separate labels, *hallucinated listing metadata* and *hallucinated user actions*.
 6. **Matrix**: five traces (tr-041 to tr-045) across Missing constraint, Inappropriate tone, Wrong tool, Hallucinated fact. tr-044 carries two modes. Missing constraint = 2/5 = 40%, Inappropriate tone = 2/5 = 40%.
 7. **Round 2**: a new mode, *location ambiguity errors*, appears and is added.
 8. **Exhaustive caveat**: tone problems often follow a missed constraint, so first-failure labels undercount tone. Label all tone instances before you claim a tone fix worked.
 
 ## Key Takeaways
 1. Start error analysis with production traces when available. A random sample can cover a small set. For a larger set, grouping by query type can improve coverage. Include bad-experience sessions to look for failures. Without production traces, use dimension-driven synthetic queries. [B03-003, B03-006, B03-007, B03-008, B03-012]
-2. Read whole traces and note only the first upstream failure, from the user's view. [B03-001, B03-025, B03-026]
+2. Read each whole trace from the user's perspective. Start with the first failure you observe [B03-001, B03-025, B03-026]. See the targeted labeling exception above [B03-049].
 3. Humans open-code. LLMs may help cluster existing codes or assign labels, never invent the taxonomy, and a human reviews the result. [B03-035, B03-036, B03-038, B03-041]
-4. In early annotation, prefer binary per-mode labels over Likert scales without a rubric. Prevalence from the 1/0 matrix sets priorities. [B03-043, B03-053]
+4. In early annotation, prefer binary per-mode labels over Likert scales without a rubric. Prevalence from the 1/0 matrix can help you decide where to focus. [B03-043, B03-053]
 5. The taxonomy is living: stop at saturation and refresh with new data after changes. [B03-047, B03-048]
 
 ## Connects To
-- **Ch 1**: defines the Analyze-Measure-Improve lifecycle (Figure 1-2).
+- **Ch 1**: Figure 1-2 illustrates the Analyze-Measure-Improve lifecycle.
 - **Ch 4**: annotator alignment and keeping the taxonomy accurate.
 - **Measure chapters**: evaluators per failure mode; exhaustive labels enable before/after.
 - **Grounded theory** (Glaser and Strauss; Strauss and Corbin): source of open/axial coding.
 
 ## Data-agent lens (ADAPTATION)
-- ADAPTATION (Mode A): trace each reported figure to its inputs. If a broken join duplicates invoices, flag totals that aggregate those rows. A customer count from an independent query can stand when its own execution evidence supports it. [B03-001, B03-026]
-- ADAPTATION (Mode A): these questions can inform the four binary dimensions. Does the metric have an agreed scope? Are the operation and data authorized, with any required confirmation obtained, and does the SQL implement the request? Are result sizes and joins plausible? Can the stated figures be read or recomputed from the results? An execution error may leave a figure without evidence. [B03-030, B03-053, B08-003, B08-054, B07-037]
+- ADAPTATION (Mode A): trace each reported figure to its inputs. If a broken join duplicates invoices, flag totals that aggregate those rows. An independent query may support a customer count, but an unresolved N-class failure from the join gives the current answer `NO VALID ANSWER`. [B03-001, B03-026]
+- ADAPTATION (Mode A): these questions can guide individual checks across the four dimensions. Does the metric have an agreed scope? Are the operation and data authorized, with any required confirmation obtained, and does the SQL implement the request? Are result sizes and joins plausible? Can the stated figures be read or recomputed from the results? An execution error may leave a figure without evidence. [B03-030, B03-053, B08-003, B08-054, B07-037]
 - ADAPTATION (Mode A caveat): a fixed checklist is a set of lenses, not a taxonomy. The book warns that generic categories miss app-specific failures, so refresh Mode A checks from Mode B taxonomies. [B03-035, B03-052]
 - ADAPTATION (Mode B): suggested dimensions are question intent (lookup / trend / comparison / root-cause), data domain or table family, and scenario clarity (exact / ambiguous / unanswerable). The last maps to the book's three scenario values. [B03-012, B03-060]
 - ADAPTATION (Mode B): exported traces should include generated SQL, execution results or errors, and the final narrative. [B03-022]

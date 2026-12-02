@@ -40,7 +40,7 @@
 **Inter-annotator agreement (IAA)**: how consistently annotators apply one rubric to the same items (Ch 4).
 **Judge drift**: silent loss of judge TPR/TNR from provider updates or criteria shifts (Ch 9).
 **judgy**: the authors' numpy-only library for the corrected success-rate estimate (Ch 5).
-**LLM-as-judge** — A separate model call that grades one criterion, usually with a binary verdict. Validate it against human labels, including when it uses the application's model (Ch 1, 5) [B05-015, B05-016, B05-017].
+**LLM-as-judge** — A model that grades one criterion, usually as Pass or Fail [B05-016]. Choose a model distinct from the agent's (should) [B05-015]. Validate it against human labels. **ADAPTATION** — If only the agent's model is available, document the departure and use the labels to check for self-preference (Ch 1, 5) [B05-017].
 **MRR (mean reciprocal rank)**: mean of 1/rank of the first relevant item, 0 if absent from top k (Ch 7).
 **NDCG@k**: DCG@k / IDCG@k, with DCG summing graded relevance over log2(position+1); 1.0 = ideal order (Ch 7).
 **Nonnegotiable threshold**: safety or correctness bar set first and never relaxed (Ch 9).
@@ -57,7 +57,7 @@
 **Rogan-Gladen correction**: theta-hat = (p_obs + TNR - 1)/(TPR + TNR - 1), clipped to [0,1] (Ch 5).
 **Saturation**: new traces stop revealing new failure categories; the stop signal for error analysis (Ch 3).
 **Session-level / Turn-level evaluation**: did the whole conversation reach the goal / where a failed one went wrong (Ch 6).
-**Silent failure** — A tool reports success but fails to deliver the expected result. An empty set is one clue when the request has a known match (Ch 8) [B08-016].
+**Silent failure** — A tool can fail without reporting an error. A common example is a lookup that accepts a well-formed ID and returns nothing because the ID has no matching record (Ch 8) [B08-016].
 **Specification failure / Generalization failure**: prompt was unclear / prompt was clear, model still inconsistent (Ch 1, 2).
 **Success@k / Pass@k**: share of problems with at least one correct output in the top k (Ch 5, 7).
 **Tool Selection / Argument Generation / Tool Execution / Output Handling**: the four tool-call stages to evaluate (Ch 8).

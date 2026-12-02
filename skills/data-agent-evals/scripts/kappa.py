@@ -11,9 +11,11 @@ Use TPR/TNR (see success_rate.py) to validate an LLM judge against gold labels.
 
 --by splits the rows by a criterion column and reports each group on its own.
 No pooled row is produced: agreement is only meaningful per criterion.
-Rows where either rater cell is empty are skipped and counted.
-Kappa is null (undefined) when chance agreement p_e is 1: both raters used one
-and the same single label on every row, so (p_o - p_e) / (1 - p_e) is 0/0.
+An empty criterion is an input error, including on rows with a missing rating.
+Rows with an empty rater cell count as skipped. A group without any complete
+pairs is reported as "no paired rows" and has no agreement estimate.
+When both raters always give the same single label, the kappa formula gives 0/0.
+This script reports null by local convention. The Chapter 4 example returns 1.0.
 """
 import argparse
 import csv
@@ -34,7 +36,7 @@ def cohen_kappa(pairs):
     n = len(pairs)
     if n == 0:
         return {"n": 0, "agree": 0, "percent_agreement": None,
-                "p_chance": None, "kappa": None, "note": "no rows"}
+                "p_chance": None, "kappa": None, "note": "no paired rows"}
     agree = sum(1 for a, b in pairs if a == b)
     p_o = agree / n
     ca = Counter(a for a, _ in pairs)
@@ -54,12 +56,21 @@ def read_groups(path, col_a, col_b, by, normalize=True):
     groups, skipped = {}, 0
     all_binary = normalize
     with open(path, newline="", encoding="utf-8-sig") as fh:
-        reader = csv.DictReader(fh)
-        missing = [c for c in (col_a, col_b, by) if c and c not in (reader.fieldnames or [])]
+        reader = csv.DictReader(fh, strict=True)
+        columns = reader.fieldnames or []
+        if len(set(columns)) != len(columns):
+            raise ValueError("duplicate column names in CSV header")
+        missing = [c for c in (col_a, col_b, by) if c is not None and c not in columns]
         if missing:
-            raise SystemExit(f"error: column(s) not in CSV: {', '.join(missing)}")
+            raise ValueError(f"column(s) not in CSV: {', '.join(missing)}")
         for row in reader:
-            a, b = (row[col_a] or "").strip(), (row[col_b] or "").strip()
+            if None in row or None in row.values():
+                raise ValueError(f"wrong number of fields at CSV line {reader.line_num}")
+            key = row[by].strip() if by else "(all)"
+            if not key:
+                raise ValueError(f"empty criterion {by!r} at CSV line {reader.line_num}")
+            pairs = groups.setdefault(key, [])
+            a, b = row[col_a].strip(), row[col_b].strip()
             if normalize:
                 a, b = a.casefold(), b.casefold()
                 if (a and a not in BINARY_LABELS) or (b and b not in BINARY_LABELS):
@@ -67,9 +78,10 @@ def read_groups(path, col_a, col_b, by, normalize=True):
             if not a or not b:
                 skipped += 1
                 continue
-            key = (row[by] or "").strip() if by else "(all)"
             pair = (a, b) if normalize else (row[col_a], row[col_b])
-            groups.setdefault(key, []).append(pair)
+            pairs.append(pair)
+    if not groups:
+        groups["(no criteria)" if by else "(all)"] = []
     if all_binary:
         for key, pairs in groups.items():
             groups[key] = [(BINARY_LABELS[a], BINARY_LABELS[b]) for a, b in pairs]
@@ -110,7 +122,13 @@ def main(argv=None):
     p.add_argument("--no-normalize", action="store_true", help="compare labels exactly as written")
     p.add_argument("--format", choices=["md", "csv", "json"], default="md")
     args = p.parse_args(argv)
-    groups, skipped = read_groups(args.csv, args.a, args.b, args.by, normalize=not args.no_normalize)
+    if args.a == args.b:
+        p.error("--a and --b must name different rater columns")
+    try:
+        groups, skipped = read_groups(args.csv, args.a, args.b, args.by, normalize=not args.no_normalize)
+    except (OSError, ValueError, csv.Error) as err:
+        print(f"input error: {args.csv}: {err}", file=sys.stderr)
+        return 2
     results = {k: cohen_kappa(v) for k, v in sorted(groups.items())}
     sys.stdout.write(render(results, skipped, args.format, args.by) + "\n")
     return 0
