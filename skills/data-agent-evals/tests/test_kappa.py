@@ -1,0 +1,86 @@
+import json
+import unittest
+
+import _helpers as h
+import kappa
+
+
+def csv_text(rows, header="a,b"):
+    return header + "\n" + "\n".join(rows) + "\n"
+
+
+class KappaKnownAnswers(unittest.TestCase):
+    def test_2x2_table_worked_by_hand(self):
+        # Table (rater A rows, rater B columns), n = 50:
+        #            B=Pass  B=Fail
+        #   A=Pass     20       5      -> A passes 25
+        #   A=Fail     10      15      -> A fails 25
+        # B passes 30, B fails 20.
+        # p_o = (20 + 15) / 50 = 0.7
+        # p_e = (25/50)(30/50) + (25/50)(20/50) = 0.30 + 0.20 = 0.5
+        # kappa = (0.7 - 0.5) / (1 - 0.5) = 0.4
+        pairs = ([("P", "P")] * 20 + [("P", "F")] * 5 + [("F", "P")] * 10 + [("F", "F")] * 15)
+        r = kappa.cohen_kappa(pairs)
+        self.assertAlmostEqual(r["percent_agreement"], 0.7)
+        self.assertAlmostEqual(r["p_chance"], 0.5)
+        self.assertAlmostEqual(r["kappa"], 0.4)
+
+    def test_three_categories_by_hand(self):
+        # a: x x y y z z ; b: x y y y z x -> agree on rows 1,3,4,5 = 4/6
+        # a marginals 1/3 each; b marginals x 2/6, y 3/6, z 1/6
+        # p_e = 1/3 * (1/3 + 1/2 + 1/6) = 1/3 ; kappa = (2/3 - 1/3) / (2/3) = 0.5
+        pairs = list(zip("xxyyzz", "xyyyzx"))
+        self.assertAlmostEqual(kappa.cohen_kappa(pairs)["kappa"], 0.5)
+
+    def test_systematic_disagreement_is_minus_one(self):
+        # a: P P F F ; b: F F P P -> p_o = 0, p_e = 0.5 -> kappa = -0.5 / 0.5 = -1
+        pairs = list(zip("PPFF", "FFPP"))
+        self.assertAlmostEqual(kappa.cohen_kappa(pairs)["kappa"], -1.0)
+
+    def test_degenerate_pe_equals_one(self):
+        # Both raters say Pass on every row: p_o = 1, p_e = 1, kappa is 0/0 -> null, no crash.
+        r = kappa.cohen_kappa([("P", "P")] * 8)
+        self.assertEqual(r["percent_agreement"], 1.0)
+        self.assertEqual(r["p_chance"], 1.0)
+        self.assertIsNone(r["kappa"])
+        self.assertIn("p_e = 1", r["note"])
+
+    def test_empty_input(self):
+        self.assertIsNone(kappa.cohen_kappa([])["kappa"])
+
+
+class KappaCli(unittest.TestCase):
+    def test_per_criterion_not_pooled(self):
+        d = h.tmpdir(self)
+        # criterion X: 5 Pass/5 Fail, raters identical -> p_o 1, p_e 0.5, kappa 1.0
+        # criterion Y: the 2x2 table above (kappa 0.4)
+        rows = []
+        rows += ["X,P,P"] * 5 + ["X,F,F"] * 5
+        rows += ["Y,P,P"] * 20 + ["Y,P,F"] * 5 + ["Y,F,P"] * 10 + ["Y,F,F"] * 15
+        path = h.write(d, "l.csv", csv_text(rows, "criterion,a,b"))
+        code, out, _ = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                 "--by", "criterion", "--format", "json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)["criteria"]
+        self.assertEqual(sorted(data), ["X", "Y"])  # no pooled row
+        self.assertAlmostEqual(data["X"]["kappa"], 1.0)
+        self.assertAlmostEqual(data["Y"]["kappa"], 0.4)
+
+    def test_markdown_and_skipped_rows(self):
+        d = h.tmpdir(self)
+        path = h.write(d, "l.csv", csv_text(["P,P", "F,F", "P,", ",F"]))
+        code, out, _ = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b")
+        self.assertEqual(code, 0)
+        self.assertIn("| (all) | 2 | 1.0000 |", out)
+        self.assertIn("Rows skipped (empty rater cell): 2", out)
+
+    def test_missing_column_errors(self):
+        d = h.tmpdir(self)
+        path = h.write(d, "l.csv", csv_text(["P,P"]))
+        code, _, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "zzz")
+        self.assertNotEqual(code, 0)
+        self.assertIn("zzz", err)
+
+
+if __name__ == "__main__":
+    unittest.main()
