@@ -2,7 +2,9 @@
 
 W identifiers refer to Anthropic's November 2026 webinar *Evals for AI Agents: How to Get the Most Out of Every New Model*. X-01 through X-05 refer to posts by the speaker, @anmoltukrel. X-06 comes from a practitioner replying to that thread. X-07 comes from @shao__meng's secondary summary. [Webinar](https://anthropic.ondemand.goldcast.io/on-demand/097d2ea4-05cc-4e8b-b41d-5041a744307f) · [Speaker's thread](https://x.com/anmoltukrel/status/2127533657036366246) · [Practitioner's reply](https://x.com/ogouschan/status/2127769701149229145) · [Secondary summary](https://x.com/shao__meng/status/2127950527266959466)
 
-The book takes precedence over Hamel's skills, which take precedence over W and X. Practitioner guidance has a maximum strength of (should). If it conflicts with a book rule, apply the book rule and record the conflict in [CONFLICTS.md](CONFLICTS.md).
+V identifiers refer to EvalOpt, a December 2026 preprint and its MIT-licensed code at commit `1e6243d`. None of its tests covers SQL or pass/fail judges, so V lines are capped at (may). [Paper](https://arxiv.org/html/2612.02431v1) · [Code](https://github.com/microsoft/EvalOpt)
+
+The book takes precedence over Hamel's skills, which take precedence over W, X and V. Practitioner guidance has a maximum strength of (should). If it conflicts with a book rule, apply the book rule and record the conflict in [CONFLICTS.md](CONFLICTS.md).
 
 - (should) [W-01] Trace a claimed action to the tool call that would perform it. A plausible confirmation can hide a skipped call.
 - (should) [W-05] Save the user's request, starting fixture and expected end state together so the task can be replayed.
@@ -27,3 +29,10 @@ The book takes precedence over Hamel's skills, which take precedence over W and 
 - (should) [X-05] Include cost and response time alongside quality in a model choice.
 - (report, no directive) [X-06] One practitioner reported a large pass-rate shift after replacing the judge and asked about rescoring saved answers.
 - (report, no directive) [X-07] A secondary summary describes reserving test cases and undoing edits when scores fall. The underlying claim is unverified.
+- (may) [V-09] When an edit does not help, find the step that broke: the change never took effect, scoring ignored it, or the idea itself is weak.
+- (may) [V-10] Keep repairing an edit until it takes effect. End the idea if it took effect and agreement with people did not improve.
+- (may) [V-11] For each edit, name the failures it targets and the correct judgments it has to protect.
+- (may) [V-12] Undoing an edit does not erase what it taught you.
+- (may) [V-16] Report the completed cases and a range covering every possible outcome for the missing ones.
+- (may) [V-17] A failure caused by the output counts against it. A service outage counts as missing.
+- (may) [V-18] Measure what each scoring field contributes. A field that adds nothing can be removed.

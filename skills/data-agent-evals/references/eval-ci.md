@@ -24,6 +24,9 @@
 4. Handle nondeterminism: make tests tolerate variation or run them several times (must) [B09-004]; a nondeterministic test may be marked flaky and rerun (may) [B09-061].
 5. Also run the suite on a fixed schedule (the book's example is nightly), not only on your own commits (heuristic) [B09-063]. If metrics move with no change on your side, suspect provider behavioral drift; confirm by rerunning against the pinned version (heuristic) [B09-029].
 6. Report CI as a smoke test: red means something is broken, green proves nothing about production quality (should) [B09-005, B09-017].
+7. Report the pass rate on scored cases and how many cases have no score. Add the range over all cases, from every missing one failing to every missing one passing (may) [V-16].
+   - ADAPTATION. A harness, judge or service failure leaves a case without a score. If the agent itself crashes or times out, the case is a FAIL (may) [V-17].
+   - ADAPTATION. A case without a score is not a pass. Hold the deploy until it is rerun and scored (should) [B09-002, B09-014].
 
 ### 3. Maintain the golden set
 
@@ -134,6 +137,7 @@ When a production alert leads to a confirmed failure, use the affected traces to
 - **Logging.** ADAPTATION: per trace keep the question, generated SQL per attempt, tool errors, result-set shape (rows, columns, null counts), the final narrative and user feedback [B09-031, B09-069].
 - **Product signals.** ADAPTATION: corroborate spikes with re-asked questions, manual SQL edits and abandoned sessions [B09-054].
 - **Mode A self-check.** ADAPTATION. In `data-agent-selfcheck` the same model rereads its own trace. Its verdict can vary, so a self-check alone cannot serve as a guardrail. On human-labeled traces, measure the false-alarm rate among correct traces and the miss rate among faulty traces offline [B05-059, B09-037, B09-038, B09-041]. The host checks permissions and blocks unauthorized calls before execution [B08-054].
+  - ADAPTATION. Over labeled runs, count how often each Mode A check FAILs and how often that FAIL was right. Include FAILs that were fixed before the answer. A check that stays silent across many faulty runs is a candidate to shorten or merge. Keep the permission and untrusted-text checks (2.8, 2.9) whatever their count (may) [V-18, B09-045].
 
 ## Anti-patterns
 

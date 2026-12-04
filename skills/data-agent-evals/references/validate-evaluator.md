@@ -66,6 +66,11 @@ Use this Mode B reference with [write-judge-prompt.md](write-judge-prompt.md). S
 ### Step 6: Iterate and decide when to stop
 
 29. Revise and rerun on the same dev set until TPR and TNR stabilize (should) [H-validate-evaluator-20, B05-030]. Iterate by hand before trying automated prompt optimizers such as DSPy (should) [B05-036].
+    - Before each edit, list the dev traces it is meant to fix and the correct verdicts it has to preserve. If a preserved verdict turns wrong, do not keep the edit. Log the edit, both lists and the result, and keep the row when you undo the edit (may) [V-11, V-12].
+    - ADAPTATION. After each edit, read the judge's `reasoning` on the targeted dev traces before you keep or drop the idea. Stated reasoning is a clue to how the judge decided, not proof (may) [V-09, V-10].
+      - The new distinction does not appear: reword it and rerun. The idea is still untested.
+      - It appears, but the verdict ignores it: make the PASS/FAIL rule use it.
+      - It appears and drives the verdict, but TPR and TNR do not improve: use the traces that got better and worse to refine the idea or drop it.
 30. Set the dev TNR target from the cost of passing a bad answer and the dev TPR target from the cost of rejecting a good answer. The book illustrates this choice with >90% for both (heuristic) [B05-034, H-validate-evaluator-21, H-validate-evaluator-22]. Use a combined score such as F1 only when relative error costs are well defined (heuristic) [B05-035].
 31. When both class rates are below 0.7, improve the judge before interpreting its corrected production pass rate (should) [B05-043]. The project requires TPR ≥ 0.85 and TNR ≥ 0.85 only for acceptance of the frozen SMA_v3 judge on its held-out split. See [CONFLICTS](../CONFLICTS.md).
 32. When setting targets, treat human inter-annotator agreement as a rough ceiling on judge accuracy (heuristic) [B04-024].

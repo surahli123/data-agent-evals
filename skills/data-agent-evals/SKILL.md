@@ -16,7 +16,7 @@ description: >
 
 Build an offline eval harness for an analytics or text-to-SQL agent: traces → failure taxonomy → evaluators → validated, corrected rates → CI. Read only the reference the current step needs.
 
-Strength words follow the source: **must / should / may / heuristic**; never state a step more strongly than its tag. Ids: `B<ch>-<seq>` = book rule, chapter `<ch>` in [book/](book/INDEX.md); `H-<skill>-<nn>` = Hamel evals-skills v0.2.0 directive; `W-nn`/`X-nn` = Anthropic evals webinar and X thread ([SOURCES.md](SOURCES.md)), ranked below book and Hamel, never above should. **ADAPTATION** = our data-agent extension, never stronger than the parent ids it cites.
+Strength words follow the source: **must / should / may / heuristic**; never state a step more strongly than its tag. Ids: `B<ch>-<seq>` = book rule, chapter `<ch>` in [book/](book/INDEX.md); `H-<skill>-<nn>` = Hamel evals-skills v0.2.0 directive; `W-nn`/`X-nn`/`V-nn` = Anthropic evals webinar, X thread and EvalOpt paper ([SOURCES.md](SOURCES.md)), ranked below book and Hamel, never above should. **ADAPTATION** = our data-agent extension, never stronger than the parent ids it cites.
 
 ## Stage router
 
