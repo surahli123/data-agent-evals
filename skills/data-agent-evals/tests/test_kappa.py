@@ -1,3 +1,4 @@
+import csv
 import json
 import unittest
 from pathlib import Path
@@ -66,6 +67,56 @@ class KappaCli(unittest.TestCase):
         self.assertEqual(sorted(data), ["X", "Y"])  # no pooled row
         self.assertAlmostEqual(data["X"]["kappa"], 1.0)
         self.assertAlmostEqual(data["Y"]["kappa"], 0.4)
+
+    def test_binary_aliases_depend_only_on_complete_pairs_in_the_criterion(self):
+        for extra, skipped in [("other,unrated,", 1), ("x,,unrated", 1), ("other,red,blue", 0)]:
+            with self.subTest(extra=extra):
+                rows = ["x,Pass,1", "x,Fail,0", extra]
+                path = h.write(h.tmpdir(self), "labels.csv", csv_text(rows, "criterion,a,b"))
+                code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                           "--by", "criterion", "--format", "json")
+                self.assertEqual(code, 0, err)
+                result = json.loads(out)
+                self.assertEqual(result["skipped_rows"], skipped)
+                self.assertEqual(result["criteria"]["x"]["n"], 2)
+                self.assertEqual(result["criteria"]["x"]["kappa"], 1.0)
+                self.assertEqual(result["criteria"]["x"]["note"], "")
+
+        for extra, flags in [(["pass,maybe"], ()), ([], ("--no-normalize",))]:
+            with self.subTest(extra=extra, flags=flags):
+                rows = ["pass,1", "fail,0"] + extra
+                path = h.write(h.tmpdir(self), "labels.csv", csv_text(rows))
+                code, out, err = h.run_cli("kappa.py", "--csv", path, "--a", "a", "--b", "b",
+                                           "--format", "json", *flags)
+                self.assertEqual(code, 0, err)
+                group = json.loads(out)["criteria"]["(all)"]
+                self.assertEqual(group["n"], len(rows))
+                self.assertEqual(group["agree"], 0)
+                self.assertEqual(bool(group["note"]), bool(extra))
+
+    def test_note_when_a_nonbinary_label_leaves_binary_aliases_distinct(self):
+        rows = (["mixed,Pass,1", "mixed,Pass,Pass"] * 12
+                + ["mixed,Fail,0", "mixed,Fail,Fail"] * 8 + ["mixed,Pass,unsure"]
+                + ["consistent,Pass,Pass"] * 24 + ["consistent,Fail,Fail"] * 16
+                + ["consistent,Pass,unsure"])
+        path = h.write(h.tmpdir(self), "labels.csv", csv_text(rows, "criterion,a,b"))
+        args = ("--csv", path, "--a", "a", "--b", "b", "--by", "criterion")
+        note = "Nonbinary labels present. Binary aliases counted separately."
+        for fmt in ("json", "csv", "md"):
+            with self.subTest(fmt=fmt):
+                code, out, err = h.run_cli("kappa.py", *args, "--format", fmt)
+                self.assertEqual(code, 0, err)
+                if fmt == "md":
+                    self.assertIn(f"| mixed | 41 | 0.4878 | 0.2546 | 0.3128 | {note} |", out)
+                    self.assertIn("| consistent | 41 | 0.9756 | 0.5092 | 0.9503 |  |", out)
+                    continue
+                if fmt == "json":
+                    groups = json.loads(out)["criteria"]
+                else:
+                    groups = {r["criterion"]: r for r in csv.DictReader(out.splitlines())}
+                self.assertAlmostEqual(float(groups["mixed"]["kappa"]), 0.3128, places=4)
+                self.assertEqual(groups["mixed"]["note"], note)
+                self.assertEqual(groups["consistent"]["note"], "")
 
     def test_markdown_and_skipped_rows(self):
         d = h.tmpdir(self)

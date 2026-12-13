@@ -8,6 +8,8 @@ Mix order is failure,uncertainty,random. The default 50/30/20 is the book's
 starting split, a heuristic [B10-034]. Each input record counts as an event, even
 when its content repeats. With --id-field, keep the first record for each stable
 event ID and keep every record whose ID is missing, null or blank.
+Use JSON strings for high-precision IDs with or without --id-field. Only
+--id-field rejects IDs that would lose precision. Otherwise they can round silently.
 Draw the random quota first, then fill failure and uncertainty in order.
   failure      traces whose --fail-field is truthy (true, nonzero, "1"/"true"/"yes"/"fail"/"failed")
   uncertainty  highest --score-field first (--score-kind uncertainty, default), or
@@ -24,6 +26,7 @@ import json
 import math
 import random
 import sys
+from decimal import Decimal, InvalidOperation, localcontext
 from itertools import count
 
 TRUTHY = {"1", "true", "yes", "y", "fail", "failed"}
@@ -167,6 +170,21 @@ def parse_finite_float(token):
     return value
 
 
+def check_id_precision(line, field, value):
+    # Only numbers with a decimal point or exponent (also inside composite IDs)
+    # can lose digits in the JSON key used by dedup().
+    if not isinstance(value, (float, list, dict)):
+        return
+    with localcontext() as context:
+        # Exponents outside Decimal's range yield NaN. They only fail the
+        # comparison if they occur in the ID itself.
+        context.traps[InvalidOperation] = False
+        original = json.loads(line, parse_float=Decimal)[field]
+        serialized = json.loads(json.dumps(value), parse_float=Decimal)
+    if original != serialized:
+        raise ValueError(f"{field!r} would lose precision, use a string ID")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--traces", required=True, help="input JSONL")
@@ -177,7 +195,8 @@ def main(argv=None):
     p.add_argument("--fail-field", default="failed")
     p.add_argument("--score-field", default="score")
     p.add_argument("--score-kind", choices=["uncertainty", "pass-rate"], default="uncertainty")
-    p.add_argument("--id-field", help="stable event ID field for deduplication")
+    p.add_argument("--id-field", help="stable event ID field for deduplication "
+                   "(use strings for high-precision IDs)")
     p.add_argument("--out", help="write selected JSONL here instead of stdout")
     p.add_argument("--report", help="write the Markdown report here instead of stderr")
     args = p.parse_args(argv)
@@ -198,10 +217,13 @@ def main(argv=None):
             if not line.strip():
                 continue
             try:
-                record = json.loads(line.decode("utf-8"), parse_float=parse_finite_float,
+                raw = line.decode("utf-8")
+                record = json.loads(raw, parse_float=parse_finite_float,
                                     parse_constant=reject_json_constant)
                 if not isinstance(record, dict):
                     raise ValueError("expected a JSON object for a trace")
+                if args.id_field is not None:
+                    check_id_precision(raw, args.id_field, record.get(args.id_field))
             except ValueError as exc:
                 print(f"error: {args.traces}, line {line_number}: invalid JSONL: {exc}",
                       file=sys.stderr)

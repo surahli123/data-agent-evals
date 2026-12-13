@@ -37,7 +37,7 @@ Strength words follow the source: **must / should / may / heuristic**; never sta
 
 ## Quickstart: text-to-SQL agent
 
-Run these in order. Do not skip ahead to judges.
+Run these in order. Do not skip ahead to judges. When importing records, use the [import checklist](references/eval-audit.md#import-checklist) before sampling, joining labels or comparing runs (ADAPTATION, heuristic).
 
 1. **Collect traces.** Start near 100; stop on saturation, not on the count (heuristic) [B03-004, H-error-analysis-02]. Capture the complete trace (should) [B03-001, B03-022]: question, every SQL attempt with its DB error, result summary (row count, nulls, min/max), final answer, agent and model version. ADAPTATION [B03-022, B02-026]. Prefer real questions over synthetic (should) [B03-006]; with no traces, build them first (must) [B03-003] via [generate-synthetic-data.md](references/generate-synthetic-data.md). → [error-analysis.md §1](references/error-analysis.md)
 2. **Open coding.** The owner or metric owner reads each trace and writes one short note on the first, most upstream failure (should) [B03-026, H-error-analysis-08]: what is wrong, not why (should) [B03-025, H-error-analysis-09]. Do not write the notes yourself; fetch traces and keep the table (should) [B03-036]. Do not group yet (must) [B03-028]. SQL lenses (dropped filter, join fan-out, wrong grain, date boundary) only when the owner is stuck, never as a starting list (may) [B03-030]. → [error-analysis.md §2](references/error-analysis.md)
@@ -55,7 +55,7 @@ Python3 stdlib only; CSV/JSONL in, Markdown/JSON out. Run from this folder. Flag
 
 | Script | Purpose | CLI |
 |---|---|---|
-| `sample_traces.py` | Review batch blending failure / uncertainty / random; 50/30/20 default is a starting point (heuristic) [B10-034] | `python3 scripts/sample_traces.py --traces traces.jsonl -n 50 --seed 0 --mix 0.5,0.3,0.2 --fail-field failed --score-field score` |
+| `sample_traces.py` | Review batch blending failure / uncertainty / random; 50/30/20 default is a starting point (heuristic) [B10-034]. Use JSON strings for high-precision IDs with or without `--id-field` to preserve their digits. | `python3 scripts/sample_traces.py --traces traces.jsonl -n 50 --seed 0 --mix 0.5,0.3,0.2 --fail-field failed --score-field score` |
 | `kappa.py` | Cohen's kappa per criterion between two human raters; never judge vs gold (must) [B04-033] | `python3 scripts/kappa.py --csv labels.csv --a rater_a --b rater_b --by criterion` |
 | `success_rate.py` | Rogan-Gladen corrected rate + bootstrap CI; exit 2 when the correction is unusable | `python3 scripts/success_rate.py --test test.csv --unlabeled prod.csv` |
 | `transition_heatmap.py` | Last-success x first-failure state counts plus top hotspots | `python3 scripts/transition_heatmap.py --traces failed.jsonl --states ParseRequest,SelectTables,GenerateSQL,ExecuteSQL,InterpretResult,Answer` |

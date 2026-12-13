@@ -247,7 +247,8 @@ def render_markdown(report):
             counts = group["trials"][model]
             trials = " / ".join(number(counts[k]) for k in ("min", "median", "max"))
             dropped = group["dropped_tasks"][model]
-            row = [name, model, trials, ", ".join(dropped) if dropped else "none"]
+            drop_summary = f"{len(dropped)}: {', '.join(dropped)}" if dropped else "0"
+            row = [name, model, trials, drop_summary]
             for key in metrics:
                 metric = group[key][model]
                 row.extend([number(metric["mean"]), number(metric["trial_mean"]),

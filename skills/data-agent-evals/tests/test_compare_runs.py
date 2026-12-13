@@ -95,9 +95,9 @@ class CompareRuns(unittest.TestCase):
         self.assertEqual(md.returncode, 0, md.stderr)
         self.assertIn("Equal-task mean cost | Raw trial mean cost | Trial median cost"
                       " | cost observations", md.stdout)
-        self.assertIn("| Overall | old | 1 / 5 / 9 | none | 51 | 91 | 101 | 10"
+        self.assertIn("| Overall | old | 1 / 5 / 9 | 0 | 51 | 91 | 101 | 10"
                       " | 510 | 910 | 1010 | 10 |", md.stdout)
-        self.assertIn("| Overall | new | 1 / 5 / 9 | none | 52 | 12 | 2 | 10"
+        self.assertIn("| Overall | new | 1 / 5 / 9 | 0 | 52 | 12 | 2 | 10"
                       " | 520 | 120 | 20 | 10 |", md.stdout)
 
     def test_equal_task_metric_requires_coverage_of_every_shared_task(self):
@@ -109,7 +109,7 @@ class CompareRuns(unittest.TestCase):
         self.assertEqual(summary["new"]["mean"], 52)
         md = run_cli(contents, "--B", "1")
         self.assertEqual(md.returncode, 0, md.stderr)
-        self.assertIn("| Overall | old | 1 / 1 / 1 | none | n/a | 1 | 1 | 1 |", md.stdout)
+        self.assertIn("| Overall | old | 1 / 1 / 1 | 0 | n/a | 1 | 1 | 1 |", md.stdout)
         self.assertIn("every shared task", md.stdout)
 
     def test_script_documents_sibling_dependency(self):
@@ -242,6 +242,15 @@ class CompareRuns(unittest.TestCase):
         self.assertIn("even an interval excluding zero cannot establish a winner", result.stdout)
         for term in ("lookup", "rollup", "old-extra", "new-extra", "trial", "cost", "latency"):
             self.assertIn(term, result.stdout.lower())
+
+    def test_markdown_distinguishes_a_dropped_task_named_none_from_no_drops(self):
+        contents = HEADER + "x,old,1,1\nx,new,1,1\nnone,old,1,0\n"
+        overall = self.report(contents, "--B", "1")["overall"]
+        self.assertEqual(overall["dropped_tasks"], {"old": ["none"], "new": []})
+        result = run_cli(contents, "--B", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("| Overall | old | 1 / 1 / 1 | 1: none |", result.stdout)
+        self.assertIn("| Overall | new | 1 / 1 / 1 | 0 |", result.stdout)
 
     def test_optional_metric_columns_work_independently(self):
         for present, absent, category in [("cost", "latency_s", "lookup"), ("latency_s", "cost", "")]:

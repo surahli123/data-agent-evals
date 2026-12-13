@@ -36,3 +36,7 @@ The book takes precedence over Hamel's skills, which take precedence over W, X a
 - (may) [V-16] Report the completed cases and a range covering every possible outcome for the missing ones.
 - (may) [V-17] A failure caused by the output counts against it. A service outage counts as missing.
 - (may) [V-18] Measure what each scoring field contributes. A field that adds nothing can be removed.
+
+## Offline audit
+
+The [import checklist](references/eval-audit.md#import-checklist) adapts the 2026-12-11 Mode B offline audit of the BIRD and Spider 2.0-Lite self-check experiments (ADAPTATION, heuristic). Both blind ID generators sampled the same range with seed 7. In five Claude runs, the second result reported only the latest segment's usage but the full cost. See the packet audits and overhead corrections in the project's BIRD (2026-12-02) and Spider (2026-12-04) results under `designs/`.

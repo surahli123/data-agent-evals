@@ -14,6 +14,9 @@ No pooled row is produced: agreement is only meaningful per criterion.
 An empty criterion is an input error, including on rows with a missing rating.
 Rows with an empty rater cell count as skipped. A group without any complete
 pairs is reported as "no paired rows" and has no agreement estimate.
+By default, trim and casefold labels. Within each criterion, map aliases
+such as Pass/1 and Fail/0 only if all paired labels are binary.
+Use --no-normalize to compare nonempty labels verbatim.
 When both raters always give the same single label, the kappa formula gives 0/0.
 This script reports null by local convention. The Chapter 4 example returns 1.0.
 """
@@ -54,7 +57,6 @@ def cohen_kappa(pairs):
 
 def read_groups(path, col_a, col_b, by, normalize=True):
     groups, skipped = {}, 0
-    all_binary = normalize
     with open(path, newline="", encoding="utf-8-sig") as fh:
         reader = csv.DictReader(fh, strict=True)
         columns = reader.fieldnames or []
@@ -71,20 +73,17 @@ def read_groups(path, col_a, col_b, by, normalize=True):
                 raise ValueError(f"empty criterion {by!r} at CSV line {reader.line_num}")
             pairs = groups.setdefault(key, [])
             a, b = row[col_a].strip(), row[col_b].strip()
-            if normalize:
-                a, b = a.casefold(), b.casefold()
-                if (a and a not in BINARY_LABELS) or (b and b not in BINARY_LABELS):
-                    all_binary = False
             if not a or not b:
                 skipped += 1
                 continue
-            pair = (a, b) if normalize else (row[col_a], row[col_b])
+            pair = (a.casefold(), b.casefold()) if normalize else (row[col_a], row[col_b])
             pairs.append(pair)
     if not groups:
         groups["(no criteria)" if by else "(all)"] = []
-    if all_binary:
+    if normalize:
         for key, pairs in groups.items():
-            groups[key] = [(BINARY_LABELS[a], BINARY_LABELS[b]) for a, b in pairs]
+            if all(a in BINARY_LABELS and b in BINARY_LABELS for a, b in pairs):
+                groups[key] = [(BINARY_LABELS[a], BINARY_LABELS[b]) for a, b in pairs]
     return groups, skipped
 
 
@@ -129,7 +128,15 @@ def main(argv=None):
     except (OSError, ValueError, csv.Error) as err:
         print(f"input error: {args.csv}: {err}", file=sys.stderr)
         return 2
-    results = {k: cohen_kappa(v) for k, v in sorted(groups.items())}
+    results = {}
+    for key, pairs in sorted(groups.items()):
+        result = cohen_kappa(pairs)
+        if not args.no_normalize:
+            # After read_groups, distinct aliases survive only in nonbinary groups.
+            spellings = {s for pair in pairs for s in pair if s in BINARY_LABELS}
+            if len(spellings) > len({BINARY_LABELS[s] for s in spellings}):
+                result["note"] = "Nonbinary labels present. Binary aliases counted separately."
+        results[key] = result
     sys.stdout.write(render(results, skipped, args.format, args.by) + "\n")
     return 0
 

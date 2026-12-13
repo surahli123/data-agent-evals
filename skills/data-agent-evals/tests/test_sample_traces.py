@@ -171,6 +171,49 @@ class Cli(unittest.TestCase):
         self.assertIn("Requested 50, available 1", report)
         self.assertIn("returned 1, shortfall 49", report)
 
+    def test_rejects_ids_that_lose_precision_before_deduplication(self):
+        path = Path(h.tmpdir(self), "events.jsonl")
+        args = ("--traces", str(path), "-n", "2")
+        ids = ["1700000000.000000001", "1700000000.000000002"]
+        path.write_text('{"run_id":1700000000.000000001,"failed":false}\n'
+                        '{"run_id":1700000000.000000002,"failed":true}\n')
+        code, out, err = h.run_cli("sample_traces.py", *args, "--id-field", "run_id")
+        self.assertEqual(code, 2, err)
+        self.assertEqual(out, "")
+        self.assertIn("line 1", err)
+        self.assertIn("run_id", err)
+        self.assertIn("string", err)
+
+        code, out, err = h.run_cli("sample_traces.py", *args)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(out.splitlines()), 2)
+        path.write_text('{"run_id":"1700000000.000000001","score":0.1234567890123456789}\n'
+                        '{"run_id":"1700000000.000000002","failed":true}\n')
+        code, out, err = h.run_cli("sample_traces.py", *args, "--id-field", "run_id")
+        self.assertEqual(code, 0, err)
+        rows = [json.loads(line) for line in out.splitlines()]
+        self.assertCountEqual([r["run_id"] for r in rows], ids)
+        self.assertEqual([r["run_id"] for r in rows if r.get("failed")], [ids[1]])
+
+        path.write_text('{"run_id":0.1,"score":1e-999999999999999999999}\n'
+                        '{"run_id":{"ts":[1700000000.000000002]}}\n')
+        code, out, err = h.run_cli("sample_traces.py", *args, "--id-field", "run_id")
+        self.assertEqual(code, 2, err)
+        self.assertEqual(out, "")
+        self.assertIn("line 2", err)
+        self.assertIn("string", err)
+
+        path.write_text('{"run_id":[1700000000.000000002]}\n')
+        code, out, err = h.run_cli("sample_traces.py", *args, "--id-field", "run_id")
+        self.assertEqual(code, 2, err)
+        self.assertEqual(out, "")
+        self.assertIn("string", err)
+
+        path.write_text('{"run_id":0.10}\n{"run_id":1e2}\n')
+        code, out, err = h.run_cli("sample_traces.py", *args, "--id-field", "run_id")
+        self.assertEqual(code, 0, err)
+        self.assertCountEqual([json.loads(line)["run_id"] for line in out.splitlines()], [0.1, 100])
+
     def test_invalid_weights_exit_two(self):
         path = h.write(h.tmpdir(self), "t.jsonl", '{"id":1}\n')
         for mix in ["0,nan,1", "inf,0,1", "1,0,-inf", "1,-0.5,1", "0,0,0"]:

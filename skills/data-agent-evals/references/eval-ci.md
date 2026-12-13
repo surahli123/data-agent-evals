@@ -52,6 +52,7 @@
    4. Redo error analysis on a sample of new-model outputs; upgrades can add failure modes as well as remove them [B09-026].
 5. Use the runs before prompt tuning to compare the models. Keep prompts, tools and graders fixed for both models. Run the regression suite first, then the capability suite (should) [W-22, B09-023].
    - ADAPTATION. Repeat each task for both models. For each suite, record one row per trial in `runs.csv` with `task,category,model,trial,pass`. Use question type or failure mode for `category`. Record cost and elapsed seconds beside each verdict in the optional `cost` and `latency_s` columns (should) [W-11, W-17, W-20, W-21, X-05].
+   - ADAPTATION (heuristic). Apply the [import checklist](eval-audit.md#import-checklist) before exporting the CSV. Use one CSV per agent under test, with both models in it. Before gating, check tasks and per-task trial counts against the plan for each model. `compare_runs.py` ignores extra columns. Its drop counts miss incomplete trials on shared tasks and tasks absent from both models.
    - ADAPTATION. From the skill directory, run `python3 scripts/compare_runs.py --runs runs.csv --a model_a --b model_b` for each suite. Report the overall and per-category quality differences with their uncertainty, cost and latency. Record the decision to ship, hold or tune and the trade-off behind it (should) [W-17, W-20, W-21, W-22, X-05].
 
 ### 5. CD and online monitoring

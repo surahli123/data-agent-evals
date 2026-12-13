@@ -118,3 +118,13 @@ Tags: (must)/(should)/(may)/(heuristic) carry the book's strength. A line citing
 
 - [ch03 error analysis](../book/chapters/ch03-error-analysis.md) · [ch04 annotators, IAA](../book/chapters/ch04-collaborative-evaluation.md) · [ch05 judges, Rogan-Gladen](../book/chapters/ch05-automated-evaluators.md) · [ch08 tool-call stages](../book/chapters/ch08-tool-use-agents.md) · [ch09 golden set, CI](../book/chapters/ch09-ci-cd.md) · [ch10 review UI, sampling](../book/chapters/ch10-human-review-interfaces.md) · [ch11 clustering, outliers](../book/chapters/ch11-trace-data-analysis.md) · [ch12 specification first](../book/chapters/ch12-improving-agents.md)
 - Siblings: [error-analysis.md](error-analysis.md) · [write-judge-prompt.md](write-judge-prompt.md) · [validate-evaluator.md](validate-evaluator.md) · [build-review-interface.md](build-review-interface.md) · [generate-synthetic-data.md](generate-synthetic-data.md) · [tool-use-eval.md](tool-use-eval.md) · [eval-ci.md](eval-ci.md) · [trace-analysis.md](trace-analysis.md) · [improve.md](improve.md)
+
+## Import checklist
+
+ADAPTATION (heuristic) from the [BIRD and Spider audit](../SOURCES.md#offline-audit).
+
+- For each agent under test and condition, check that every planned task–trial pair appears exactly once. Explain gaps.
+- Keep agent timeout rows and score them FAIL (`pass=0`) per [eval-ci.md §2, item 7](eval-ci.md#2-run-ci-on-every-change) (may) [V-17].
+- Join labels on `(experiment, answer_id)` and verify the answer against the trace. All 239 Spider blind IDs also appeared in BIRD because both used the same seed and range.
+- Give the judge everything the reader saw, not only the last message.
+- A lower second reading suggests a per-segment field. In Claude traces, sum tokens, turns and `duration_ms`. Take the last cumulative cost. Leave missing measurements blank.
