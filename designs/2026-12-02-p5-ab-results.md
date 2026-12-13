@@ -27,9 +27,11 @@ It did no harm either. The test has little power to show a benefit: a blind judg
 - EX difference, 95% CI: Claude 0 [−6.7, +6.7] pp; Codex 0 [−10, +10] pp.
 - The Claude–Codex gap in EX is mostly a scoring effect. EX fails an answer for an extra column or a translated label, and some gold SQL is wrong. For example, 1267 and 1308 count joined rows instead of patients. The blind judge scored both hosts at 54/60.
 
-**Possible benefit on Codex.** Codex warned the reader about a data trap or ambiguity in 21/48 answers with Mode A and 15/48 without (+12.5 pp, 95% CI +2 to +25). This measure was chosen after seeing the results and rests on a few questions (1275, 1267, 281, 1209), so treat it as a lead. Claude already did this without Mode A (41/48, against 44/48 with it).
+**Possible benefit on Codex.** Codex warned the reader about a data trap or ambiguity in 21/48 answers with Mode A and 15/48 without (+12.5 pp, 95% CI +2 to +25). This measure was chosen after seeing the results and rests on a few questions (1275, 1267, 281, 1209), so treat it as a lead. The packet audit below suggests that 21 may be too low. Claude already did this without Mode A (41/48, against 44/48 with it).
 
-## Overhead (medians per question)
+## Overhead (medians per run)
+
+**Correction (2026-12-11).** The original heading said “medians per question”. The table takes the median over 60 runs per host and arm, including all three trials of each question. The figures are unchanged.
 
 | | Claude without | Claude with | Ratio | Codex without | Codex with | Ratio |
 |---|---:|---:|---:|---:|---:|---:|
@@ -43,7 +45,7 @@ Most of the added input tokens are cache reads, so cost rises less than tokens. 
 
 | Gate | Claude | Codex |
 |---|---|---|
-| At most 1 question harmed, and EX difference ≥ 0 | Pass (0) | Pass (1: question 772, colour names instead of ids; the blind judge accepted both) |
+| At most 1 question harmed, and EX difference ≥ 0 | Pass (0) | Pass (1, question 772 by majority EX) |
 | At most 1 correct answer lost to a false alarm | Pass (0) | Pass (0) |
 | At least 2 errors caught for the right reason | **Fail (0)**, corrected, see below | **Fail (0)** |
 | Self-check ran in at least 90% of runs | Pass (60/60) | Pass (60/60) |
@@ -51,6 +53,7 @@ Most of the added input tokens are cache reads, so cost rises less than tokens. 
 
 - Correction (2026-12-02): an earlier version of this file counted 3 right-reason catches for Claude. All 9 of Claude's check 1.1 FAILs say that the answer already states the definition used, which rule 1.1 counts as PASS. They are misreadings of the check, not catches.
 - The harness counted 58/60 for Claude because two runs misspelled the block title (`SELECTCHECK`, `SELECTFCHECK`). Both contain a full self-check.
+- **Clarification (2026-12-11).** On question 772, all three Codex answers with Mode A gave colour names. The SQL selected names in trials 1 and 3 and IDs in trial 2. Only trial 2 passed EX, down from three passes without Mode A (`results.jsonl`, runs `codex-772-*`). The blind judge accepted all six answers (`report/adjudication/labels.csv`, q772, joined via `blind-key.json`).
 
 ## Why Mode A did not help
 
@@ -93,7 +96,7 @@ Headline answers in the Mode A arm, judged against the blind judge's answer key.
 - The 1.1 misreading fell from 5 to 1 of Claude's 18 runs on these questions.
 - v2 still misses 1391 on Claude. In the one wrong Codex run on 281, the text gives the right tally and `FINAL_ANSWER` gives the literal one.
 - Cost of the change: v2 declines more often when a supplied code is absent from the data. Headless runs cannot ask the user to confirm the mapping.
-- Tokens per question are about the same as v1 (Claude 37.9k against 37.4k; Codex 88k against 94k).
+- Median tokens per run were similar for v2 and v1 (Claude 37.9k against 37.4k, Codex 88k against 94k).
 - 1275 and 281 are the questions v2 was written from, so this shows the fixes work as written, not that they generalize. Small numbers: 3 runs per cell.
 - Runs and ledger: `.work/p5/retest-v2/`.
 
@@ -103,6 +106,9 @@ Headline answers in the Mode A arm, judged against the blind judge's answer key.
 
 - 20 questions can show large harm, not a small benefit.
 - One blind judge (a subagent) labelled all 240 answers, without a second judge. The self-check blocks were removed first, but writing style may still hint at the arm. It was unsure about 219, 479, 880 and 1308.
+- **Packet audit (2026-12-11).** Of the 60 Codex answers labelled `disclosed=no`, four had an earlier message naming a data trap or ambiguity, all with Mode A. A plan alone did not qualify, so we excluded the extra messages in `codex-215-selfcheck-r1` and `codex-1267-selfcheck-r2`. The traces cannot establish which messages readers saw. The recorded counts remain 21/48 with Mode A and 15/48 without.
+  - **About 23/48 is plausible** if readers saw the earlier messages. Two labels would likely change. The packet for `codex-1053-selfcheck-r2` (A6220) included trace line 18 but missed the warning about repeated team names on line 17. For `codex-1038-selfcheck-r1` (A5304), it missed the question about two meanings of “top 5” on line 6. Both answers were correct, so neither affects the unwarned-error count.
+  - **25/48 is the upper limit** if all four notes count. For `codex-215-selfcheck-r2`, the judge already saw the point about missing molecule IDs and still marked no warning (`packet/q215.md`, A5278). For `codex-1308-selfcheck-r3`, line 8 mentions two diagnosis fields but gives no alternative count (A6957).
 - Codex's stream does not report the model, so `gpt-6.2-sol` is confirmed only by the command line.
 - BIRD is public, so either model may have seen these questions.
 - The SMA slice, which is closer to production, has not run. It waits for the labelled sets on the company computer.
