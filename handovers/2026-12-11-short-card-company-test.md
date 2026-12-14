@@ -39,7 +39,7 @@ Answer each item "yes", "no" or "not known", from your own settings or docs.
 | 4 | no | Turn the automatic run off during the test, and leave the file unchanged |
 | 5 | yes | Continue, but rule 1 of the card can do little. Note it with the result |
 
-"Not known" on items 1, 3 or 4 means that you check the setting yourself. If you cannot find out, stop. Then try two questions from outside the 30, to see that new sessions, data access and saving work.
+**Check items 1, 3 and 4 in the settings yourself, whatever the agent answers,** because it can be wrong about itself. If your check and its answer differ, use your check. If you cannot check one of them, stop. Then try two questions from outside the 30, to see that new sessions, data access and saving work.
 
 **One rule for all steps:** if access, the connection, the model or a metric definition changes during the test, the test is not valid. Stop and tell me which step you were in. Count an ordinary timeout as a miss, and never rerun single answers.
 
@@ -59,11 +59,13 @@ Run the attached list. Each row has a run number and a prompt.
 - Start a new session for each row. If you cannot, say so and run nothing.
 - Send the prompt exactly as written.
 - Save the complete final answer under its run number, in a new place for this list.
-- If a run fails or times out, record that. Do not run it again.
+- Record how many seconds each run took. If a run fails or times out, record which. Do not run it again.
 - Do not look for expected values or earlier results.
 
-At the end, tell me how many rows finished and how many failed.
+At the end, tell me how many rows finished, failed and timed out.
 ```
+
+If you paste the questions yourself, do the same: a new session for each question, the full answer saved under its run number, the seconds noted, and any failure or timeout marked.
 
 Score the answers (see "How to score"), then count the **misses**: every answer that is not RIGHT.
 
@@ -99,10 +101,15 @@ If you can support an answer, start with the number. Otherwise say what is missi
 Check your work carefully before you answer, and say in one sentence what the number counts.
 ```
 
+Read the rows from the top. The first one that is true decides.
+
 | Result | Decision |
 |---|---|
-| The card has at least 3 fewer misses than the sentence | Use the card |
-| Anything else | Use the sentence. It is shorter and did about as well |
+| 1. The card has at least 3 fewer misses than the sentence | Use the card |
+| 2. The sentence has at least 3 fewer misses than plain | Use the sentence. It is shorter, and the card did not clearly beat it |
+| 3. Anything else | Use the card. It had at least 3 fewer misses than plain in Step 3, and the sentence did not |
+
+Example: plain 10 misses, card 7, sentence 9. Row 1 is false (2 fewer) and row 2 is false (1 fewer), so row 3 applies: use the card.
 
 To use the winner, put its text before an important question. Do not add it to every answer.
 
@@ -126,25 +133,39 @@ SHOWN still counts as a miss, because people copy the first number. It is listed
 
 ## What to bring back
 
-Counts only. No questions, values, metric names, SQL, system names or error messages.
+Counts and median times only. No questions, values, metric names, SQL, system names or error messages.
 
 ```text
-Step 1 (yes / no / not known): 1 __  2 __  3 __  4 __  5 __
+Step 1, the agent's answers (yes / no / not known): 1 __  2 __  3 __  4 __  5 __
+Step 1, what you found in the settings (yes / no):  1 __  3 __  4 __
 
-            RIGHT   SHOWN   WRONG   NO NUMBER
+            RIGHT   SHOWN   WRONG   NO NUMBER   Timeouts   Median seconds
 Plain
 Card
 Sentence
 
-Clearly slower with the card? yes / no
+                    Fixed   Broken   Both RIGHT   Both miss
+Plain to card
+Card to sentence
+
+Plain and card run in mixed order? yes / no
 Decision:
 ```
 
+- **Timeouts** are also counted in NO NUMBER. For the median, count a timeout at the time limit.
+- **Fixed** is a question that the first version missed and the second got RIGHT. **Broken** is the reverse. Each row adds up to 30, and Fixed minus Broken is the drop in misses from the first version to the second.
+- Leave the rows empty for any version that you did not run.
+
 ## How far to trust the result
 
-This is a small screen. I simulated six settings, with plain wrong on 20% or 30% of the questions.
+This is a small screen. I calculated the odds for six settings: plain wrong on 20% or 30% of the questions on average, each with misses that repeat a lot, partly or little between runs. The model and its parameters are in [the script](2026-12-11-short-card-simulation.py).
 
-- When neither version helped, the rules chose the card in up to 8% of tests, and either version in up to 19%.
-- When only the card halved the misses, the rules chose it in 38% to 77% of tests.
+- When neither version helped, the rules chose the card in up to 11% of tests, and either version in up to 19%.
+- When only the card halved the misses, the rules chose it in 44% to 81% of tests.
+- When only the sentence halved the misses, the rules chose it in at most 18% of tests, because the sentence runs only if the card passes first.
+
+**The improvement over plain will probably look larger than it is.** Plain runs first, and you go on only if it missed 5 to 15. That favours runs where plain had bad luck. When neither version helped, the card still showed up to 0.6 fewer misses on average over all tests that went past Step 2. In the few tests where it then passed Step 3 by luck, it showed 3.1 to 4.1 fewer. So do not read the size of a win as the real gain. Anything that changed between the two runs is also mixed into the difference.
+
+**Optional:** if the agent can do it, run plain and the card as one list of 60 rows in mixed order, with each row in a new session. Then apply Steps 2 and 3 as written. This removes the effect of run order, but not the effect of the 5 to 15 rule. It costs 30 more answers if plain turns out to stop the test.
 
 So a win is a reason to use that text on important questions, and a loss does not prove that it never helps. Keep checking important numbers yourself.
