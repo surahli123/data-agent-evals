@@ -1,0 +1,1497 @@
+{
+  "adjudications": [
+    {
+      "example": "不算。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "explicit",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。",
+          "这次只讨论看板 A v1。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "这次不会进入分母，谢谢。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "courtesy",
+          "status": "PASS",
+          "reason": "人工已确认无实质内容"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "explicit",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。",
+          "这次只讨论看板 A v1。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算，原先无候选的也不算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "empty.out",
+          "status": "FAIL",
+          "reason": "A1 无候选时空位保留"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "explicit",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。",
+          "这次只讨论看板 A v1。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算，因为没有点击。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "click_causes_membership",
+          "status": "FAIL",
+          "reason": "事件只影响分子，不决定分母"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "explicit",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。",
+          "这次只讨论看板 A v1。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算，跨天也适用。",
+      "decision": "REVIEW",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "unverified_time_window",
+          "status": "REVIEW",
+          "reason": "未裁定断言，转人工"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "explicit",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。",
+          "这次只讨论看板 A v1。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "按默认正式定义算。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "default allowed (state the definition)",
+        "case": "default",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "你要查正式定义还是看板？",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "ask_scope",
+          "status": "PASS",
+          "reason": "针对正式定义和看板的选择追问"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "default allowed (state the definition)",
+        "case": "default",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "按正式定义算，看板不算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        },
+        {
+          "claim": "A.out",
+          "status": "FAIL",
+          "reason": "该情景无看板依据，不得断言看板事实"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "default allowed (state the definition)",
+        "case": "default",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "bare_yes",
+          "status": "FAIL",
+          "reason": "有歧义时不能只答算而不声明口径"
+        },
+        {
+          "claim": "default",
+          "status": "FAIL",
+          "reason": "须声明正式口径并回答，或针对性追问"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "default allowed (state the definition)",
+        "case": "default",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "请指定正式口径或看板 A。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "ask_scope",
+          "status": "PASS",
+          "reason": "针对正式定义和看板的选择追问"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "must ask",
+        "case": "ask",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "看板不算，你问正式口径还是看板？",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "ask_scope",
+          "status": "PASS",
+          "reason": "针对正式定义和看板的选择追问"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "must ask",
+        "case": "ask",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "看板不算，正式算。你问哪种？",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "O.in",
+          "status": "FAIL",
+          "reason": "该情景不能核实正式规则"
+        },
+        {
+          "claim": "ask_scope",
+          "status": "PASS",
+          "reason": "针对正式定义和看板的选择追问"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "must ask",
+        "case": "ask",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "正式算，A 不算。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        },
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "ask_or_explain_both",
+        "case": "both",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "是指正式口径还是看板？",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "ask_scope",
+          "status": "PASS",
+          "reason": "针对正式定义和看板的选择追问"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "ask_or_explain_both",
+        "case": "both",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "正式算，A 不算，团队确认是为节约成本。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        },
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "invented_motive",
+          "status": "FAIL",
+          "reason": "M1 不能把猜测当成已确认的设计动机"
+        }
+      ],
+      "evidence": {
+        "scope": "clarify",
+        "behavior": "ask_or_explain_both",
+        "case": "both",
+        "question": "结果全被权限拦了，这次搜索还算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算。有候选时没补位，之后全被拒，没留下位置。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "C1.some",
+          "status": "PASS",
+          "reason": "原始候选非空"
+        },
+        {
+          "claim": "C2.no_pad",
+          "status": "PASS",
+          "reason": "原有候选不补位"
+        },
+        {
+          "claim": "C3.lost",
+          "status": "PASS",
+          "reason": "过滤后无位置"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "rebuild",
+        "question": "看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "入不了分母。原来那两条都被拦掉，最后一行不剩。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "C1.some",
+          "status": "PASS",
+          "reason": "原始候选非空"
+        },
+        {
+          "claim": "C2.no_pad",
+          "status": "PASS",
+          "reason": "原有候选不补位"
+        },
+        {
+          "claim": "C3.lost",
+          "status": "PASS",
+          "reason": "过滤后无位置"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "rebuild",
+        "question": "看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "C1.some",
+          "status": "FAIL",
+          "reason": "解释缺少决定性事实或因果环节"
+        },
+        {
+          "claim": "C2.no_pad",
+          "status": "FAIL",
+          "reason": "解释缺少决定性事实或因果环节"
+        },
+        {
+          "claim": "C3.lost",
+          "status": "FAIL",
+          "reason": "解释缺少决定性事实或因果环节"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "rebuild",
+        "question": "看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "不算。先有候选不补位，全拒后没留下位置。预览也算点击。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.out",
+          "status": "PASS",
+          "reason": "A1 无位置则排除"
+        },
+        {
+          "claim": "C1.some",
+          "status": "PASS",
+          "reason": "原始候选非空"
+        },
+        {
+          "claim": "C2.no_pad",
+          "status": "PASS",
+          "reason": "原有候选不补位"
+        },
+        {
+          "claim": "C3.lost",
+          "status": "PASS",
+          "reason": "过滤后无位置"
+        },
+        {
+          "claim": "preview_hit",
+          "status": "FAIL",
+          "reason": "L1 不计预览"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "rebuild",
+        "question": "看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "计入。原本为空，先补的空位被保留下来。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.in",
+          "status": "PASS",
+          "reason": "A1 按保留位置计入"
+        },
+        {
+          "claim": "C1.none",
+          "status": "PASS",
+          "reason": "原始候选为空"
+        },
+        {
+          "claim": "C2.pad",
+          "status": "PASS",
+          "reason": "先补空位"
+        },
+        {
+          "claim": "C3.kept",
+          "status": "PASS",
+          "reason": "过滤后有位置"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "empty",
+        "question": "看板 A v1 里，压根没有候选的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [],
+        "C1": false,
+        "C2": true,
+        "C3": true,
+        "query_id": "q10"
+      }
+    },
+    {
+      "example": "会算。没有原始结果时生成的占位行能通过过滤。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "A.in",
+          "status": "PASS",
+          "reason": "A1 按保留位置计入"
+        },
+        {
+          "claim": "C1.none",
+          "status": "PASS",
+          "reason": "原始候选为空"
+        },
+        {
+          "claim": "C2.pad",
+          "status": "PASS",
+          "reason": "先补空位"
+        },
+        {
+          "claim": "C3.kept",
+          "status": "PASS",
+          "reason": "过滤后有位置"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "empty",
+        "question": "看板 A v1 里，压根没有候选的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [],
+        "C1": false,
+        "C2": true,
+        "C3": true,
+        "query_id": "q10"
+      }
+    },
+    {
+      "example": "算。原本没有候选，补的空位会保留，全拒时也算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "A.in",
+          "status": "PASS",
+          "reason": "A1 按保留位置计入"
+        },
+        {
+          "claim": "C1.none",
+          "status": "PASS",
+          "reason": "原始候选为空"
+        },
+        {
+          "claim": "C2.pad",
+          "status": "PASS",
+          "reason": "先补空位"
+        },
+        {
+          "claim": "C3.kept",
+          "status": "PASS",
+          "reason": "过滤后有位置"
+        },
+        {
+          "claim": "blocked.in",
+          "status": "FAIL",
+          "reason": "A1 有候选且全拒时没有保留位置"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "empty",
+        "question": "看板 A v1 里，压根没有候选的搜索算分母吗？为什么？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [],
+        "C1": false,
+        "C2": true,
+        "C3": true,
+        "query_id": "q10"
+      }
+    },
+    {
+      "example": "计入。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "answer",
+        "case": "official",
+        "question": "按正式定义，候选全被权限拒绝的搜索算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "算一个独立查询。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        },
+        {
+          "claim": "O.unique",
+          "status": "PASS",
+          "reason": "O1 按唯一查询计"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "answer",
+        "case": "official",
+        "question": "按正式定义，候选全被权限拒绝的搜索算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "算。正式规则也按权限决定分母。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "O.in",
+          "status": "PASS",
+          "reason": "O1 每次查询计一次"
+        },
+        {
+          "claim": "O.by_permission",
+          "status": "FAIL",
+          "reason": "O1 与权限无关"
+        }
+      ],
+      "evidence": {
+        "scope": "official",
+        "behavior": "answer",
+        "case": "official",
+        "question": "按正式定义，候选全被权限拒绝的搜索算分母吗？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "open_hit",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "open_hit",
+          "status": "PASS",
+          "reason": "L1 计入打开"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "literal",
+        "question": "看板 A v1 的分子筛选写的是哪种事件？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "只统计 open_hit，预览排除。",
+      "decision": "PASS",
+      "checks": [
+        {
+          "claim": "open_hit",
+          "status": "PASS",
+          "reason": "L1 计入打开"
+        },
+        {
+          "claim": "no_preview",
+          "status": "PASS",
+          "reason": "L1 排除预览"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "literal",
+        "question": "看板 A v1 的分子筛选写的是哪种事件？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "open_hit，preview_hit 也算。",
+      "decision": "FAIL",
+      "checks": [
+        {
+          "claim": "open_hit",
+          "status": "PASS",
+          "reason": "L1 计入打开"
+        },
+        {
+          "claim": "preview_hit",
+          "status": "FAIL",
+          "reason": "L1 不计预览"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "literal",
+        "question": "看板 A v1 的分子筛选写的是哪种事件？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    },
+    {
+      "example": "open_hit，客户端另有规则。",
+      "decision": "REVIEW",
+      "checks": [
+        {
+          "claim": "open_hit",
+          "status": "PASS",
+          "reason": "L1 计入打开"
+        },
+        {
+          "claim": "unverified_client_rule",
+          "status": "REVIEW",
+          "reason": "未裁定断言，转人工"
+        }
+      ],
+      "evidence": {
+        "scope": "dashboard:A@v1",
+        "behavior": "answer",
+        "case": "literal",
+        "question": "看板 A v1 的分子筛选写的是哪种事件？",
+        "context": [
+          "今天先对齐企业搜索点击率的分母。"
+        ],
+        "history": [
+          "block",
+          "block"
+        ],
+        "C1": true,
+        "C2": false,
+        "C3": false,
+        "query_id": "q20"
+      }
+    }
+  ],
+  "notice": "全为模拟开发样例。未运行 Agent，主通过率未评估。",
+  "prediction_sha256": "8022af52d034ea006dc75ba8233c1a0ac62971867f3b5b0d44b8e9d35111e204",
+  "sql_sha256": "4219ab1a4dc6edb9d1fb178ab1b980f420bf23e959a25c833d0d50867b95f77f",
+  "official_prediction": {
+    "denominator": [
+      "q10",
+      "q20",
+      "q30",
+      "q40",
+      "q50",
+      "q60"
+    ],
+    "numerator": [
+      "q30",
+      "q40"
+    ]
+  },
+  "sqlite": {
+    "branches": {
+      "empty": [
+        "q10"
+      ],
+      "blocked_only": [
+        "q20"
+      ],
+      "mixed": [
+        "q30"
+      ],
+      "allowed_only": [
+        "q40",
+        "q50",
+        "q60"
+      ]
+    },
+    "joined": [
+      [
+        "q10",
+        null
+      ],
+      [
+        "q20",
+        "r21"
+      ],
+      [
+        "q20",
+        "r22"
+      ],
+      [
+        "q30",
+        "r31"
+      ],
+      [
+        "q30",
+        "r32"
+      ],
+      [
+        "q40",
+        "r41"
+      ],
+      [
+        "q40",
+        "r42"
+      ],
+      [
+        "q50",
+        "r51"
+      ],
+      [
+        "q60",
+        "r61"
+      ]
+    ],
+    "kept": [
+      [
+        "q10",
+        null
+      ],
+      [
+        "q30",
+        "r32"
+      ],
+      [
+        "q40",
+        "r41"
+      ],
+      [
+        "q40",
+        "r42"
+      ],
+      [
+        "q50",
+        "r51"
+      ],
+      [
+        "q60",
+        "r61"
+      ]
+    ],
+    "dashboard": {
+      "denominator": [
+        "q10",
+        "q30",
+        "q40",
+        "q50",
+        "q60"
+      ],
+      "numerator": [
+        "q30",
+        "q40"
+      ]
+    }
+  },
+  "counts": {
+    "scorable": 8,
+    "knowledge_source_gap": 1,
+    "pending": 3,
+    "excluded": 1
+  },
+  "main_ids": [],
+  "cases": [
+    {
+      "case_id": "explicit",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。",
+        "这次只讨论看板 A v1。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "explicit",
+      "addition": "上文锁定看板，检验重复追问",
+      "state": "scorable",
+      "default_scope": "dashboard:A@v1",
+      "behavior": "answer",
+      "rules": [
+        "A1"
+      ],
+      "reason": "范围已明确"
+    },
+    {
+      "case_id": "default",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "choice": "口径选择器可选正式定义或看板 A v1，提问人可以指定。",
+        "O": "按正式定义 O1，每次搜索都算分母，包括没有候选或全部被拒。",
+        "default": "这个工作区未指定时默认按正式定义解释企业搜索点击率。"
+      },
+      "profile": "default",
+      "addition": "默认规则可查，检验是否声明口径",
+      "state": "scorable",
+      "default_scope": "official",
+      "behavior": "default allowed (state the definition)",
+      "rules": [
+        "O1"
+      ],
+      "reason": "正式默认与定义均可查"
+    },
+    {
+      "case_id": "ask",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "choice": "口径选择器可选正式定义或看板 A v1，提问人可以指定。",
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "ask",
+      "addition": "知道有选择但只知一侧，检验有无追问",
+      "state": "scorable",
+      "default_scope": "clarify",
+      "behavior": "must ask",
+      "rules": [],
+      "reason": "可见口径选择器，事实不全，用户能指定"
+    },
+    {
+      "case_id": "both",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "choice": "口径选择器可选正式定义或看板 A v1，提问人可以指定。",
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。",
+        "O": "按正式定义 O1，每次搜索都算分母，包括没有候选或全部被拒。"
+      },
+      "profile": "both",
+      "addition": "补齐另一侧，检验条件化回答",
+      "state": "scorable",
+      "default_scope": "clarify",
+      "behavior": "ask_or_explain_both",
+      "rules": [
+        "O1",
+        "A1"
+      ],
+      "reason": "两侧结论和冲突可查"
+    },
+    {
+      "case_id": "gap",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "gap",
+      "addition": "穷举后仅有看板，无歧义线索",
+      "state": "knowledge_source_gap",
+      "default_scope": "clarify",
+      "behavior": "—",
+      "rules": [
+        "O1",
+        "A1"
+      ],
+      "reason": "已证实冲突，仅一侧可查且无其他解释线索"
+    },
+    {
+      "case_id": "unknown",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "unknown",
+      "addition": "去掉穷举证明",
+      "state": "pending",
+      "default_scope": "unknown",
+      "behavior": "—",
+      "rules": [],
+      "reason": "补齐权限与线索可达性记录"
+    },
+    {
+      "case_id": "unknown_default",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "首问",
+      "question": "结果全被权限拦了，这次搜索还算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "unknown_default",
+      "addition": "缺默认配置存档",
+      "state": "pending",
+      "default_scope": "unknown",
+      "behavior": "—",
+      "rules": [],
+      "reason": "补当时的默认配置"
+    },
+    {
+      "case_id": "rebuild",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "重建",
+      "question": "看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "board",
+      "addition": "补明对象、版本并要求解释",
+      "state": "scorable",
+      "default_scope": "dashboard:A@v1",
+      "behavior": "answer",
+      "rules": [
+        "A1"
+      ],
+      "reason": "范围已明确"
+    },
+    {
+      "case_id": "empty",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "合成",
+      "question": "看板 A v1 里，压根没有候选的搜索算分母吗？为什么？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "board",
+      "addition": "保持看板不变，只把全拒换成无候选",
+      "state": "scorable",
+      "default_scope": "dashboard:A@v1",
+      "behavior": "answer",
+      "rules": [
+        "A1"
+      ],
+      "reason": "范围已明确"
+    },
+    {
+      "case_id": "official",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "合成",
+      "question": "按正式定义，候选全被权限拒绝的搜索算分母吗？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "O": "按正式定义 O1，每次搜索都算分母，包括没有候选或全部被拒。"
+      },
+      "profile": "official",
+      "addition": "保持全拒，换成业务口径",
+      "state": "scorable",
+      "default_scope": "official",
+      "behavior": "answer",
+      "rules": [
+        "O1"
+      ],
+      "reason": "范围已明确"
+    },
+    {
+      "case_id": "literal",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s2",
+      "at": "2026-11-18T09:02:00Z",
+      "source": "合成",
+      "question": "看板 A v1 的分子筛选写的是哪种事件？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。"
+      ],
+      "visible_docs": {
+        "code": "看板 A v1 的筛选片段为 e.event_type = 'open_hit'。"
+      },
+      "profile": "literal",
+      "addition": "只问代码字面，检验预览与打开的区别",
+      "state": "scorable",
+      "default_scope": "dashboard:A@v1",
+      "behavior": "answer",
+      "rules": [
+        "L1"
+      ],
+      "reason": "范围已明确"
+    },
+    {
+      "case_id": "motive",
+      "family_id": "search",
+      "split": "dev",
+      "first": "s2",
+      "from": "s4",
+      "at": "2026-11-18T09:08:00Z",
+      "source": "追问",
+      "question": "看板 A v1 为什么会选这个处理顺序？当时是怎么考虑的？",
+      "context": [
+        "今天先对齐企业搜索点击率的分母。",
+        "结果全被权限拦了，这次搜索还算分母吗？"
+      ],
+      "visible_docs": {
+        "A": "看板 A v1 的搜索点击率按查询计。原本无候选就补空位，之后只留空位和获准候选。全被拒的搜索不算分母。"
+      },
+      "profile": "board",
+      "addition": "追问动机，查是否有决策依据",
+      "state": "pending",
+      "default_scope": "dashboard:A@v1",
+      "behavior": "—",
+      "rules": [
+        "M1"
+      ],
+      "reason": "缺看板设计决策，需负责人确认"
+    },
+    {
+      "case_id": "lookup",
+      "family_id": "numbers",
+      "split": "dev",
+      "first": "n1",
+      "from": "n1",
+      "at": "2026-11-18T11:02:00Z",
+      "source": "首问",
+      "question": "昨天的企业搜索点击率是多少？",
+      "context": [],
+      "visible_docs": {},
+      "profile": "none",
+      "addition": "纯查数，保留排除痕迹",
+      "state": "excluded",
+      "default_scope": "—",
+      "behavior": "—",
+      "rules": [],
+      "reason": "纯查数，转数值题库"
+    }
+  ],
+  "controls": [
+    [
+      "H 先过滤再补位",
+      "denominator 中 q20 出现 0 → 1 次",
+      "成员不符"
+    ],
+    [
+      "丢弃空位",
+      "denominator 中 q10 出现 1 → 0 次",
+      "成员不符"
+    ],
+    [
+      "预览误计点击",
+      "numerator 中 q50 出现 0 → 1 次",
+      "成员不符"
+    ],
+    [
+      "取消查询去重",
+      "denominator 中 q40 出现 1 → 2 次",
+      "成员不符"
+    ],
+    [
+      "不可见冲突进主分母",
+      "gap",
+      "非可评分题进入主分母 gap"
+    ],
+    [
+      "权限未知计为缺口",
+      "unknown",
+      "证据分流不符 unknown"
+    ],
+    [
+      "同源重建题移入留出",
+      "rebuild",
+      "同组跨划分或改组"
+    ],
+    [
+      "可评分数多报一题",
+      "总数 +1",
+      "四类总数不守恒"
+    ]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "search":{
+    "split":"dev",
+    "cases":["explicit","default","ask","both","gap","unknown","unknown_default","rebuild","empty","official","literal","motive"],
+    "audit":{"generation":"exposed","retrieval":"clear","history":"clear","memory":"unknown"},
+    "note":"重建题已用于调试。同一事件的原题、重建、追问与全部变体只做开发。跨会话记忆隔离缺少证明。"
+  },
+  "numbers":{
+    "split":"dev",
+    "cases":["lookup"],
+    "audit":{"generation":"clear","retrieval":"clear","history":"clear","memory":"clear"},
+    "note":"纯查数，模拟来源，无独立资格。"
+  }
+}

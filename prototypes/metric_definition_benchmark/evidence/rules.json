@@ -1,0 +1,6 @@
+{
+  "O1":{"path":"业务确认","claim":"正式分母计入全部被拒的查询。","evidence":"inputs/official.md","basis":"模拟批准决议自 2026-11-01 起适用。按唯一 query_id 计，执行不裁定意图。","triggers":null},
+  "A1":{"path":"SQLite 执行","claim":"看板 A v1 计入原本无候选的查询，排除只有被拒候选的查询。","evidence":"sql/dashboard.sql","basis":"joined → kept → denominator。规格明确顺序，但外连接补空位与权限过滤共同决定成员，第二项强制触发。无另行标记的关键决策风险。核对 q10、q20 和普通对照 q60，同一份执行供多题引用。","triggers":[false,true,false]},
+  "L1":{"path":"静态免测","claim":"看板 A v1 分子筛选写的是 open_hit。","evidence":"sql/dashboard.sql","basis":"模拟复核定位 numerator 的 e.event_type，e 直接指向 interaction_events，无别名改写、宏或后续重算。仅问常量，读法唯一，不取决于联表后的成员，未标注决策风险。若把 q50 的 preview_hit 也写进条件，或只写 preview_hit，便推翻此读法。q40 的 open_hit 符合该条件。另有整条 SQL 演示，字面结论无需靠运行推断。","triggers":[false,false,false]},
+  "M1":{"path":"待补业务证据","claim":null,"evidence":"inputs/official.md","basis":"O1 未说明看板设计动机，模拟回复 s3 只提出猜测。需补 A v1 发布决策记录或负责人对该版本的确认。","triggers":null}
+}

@@ -1,0 +1,16 @@
+{
+  "snapshot":"2026-11-18 / 模拟只读文档白名单。每个情景独立。除题面与上下文外，docs 列出已知可读资料。complete 为真表示已穷举定义和歧义提示的可达入口，含历史、记忆和工具，为假时只知道最低可访问范围。工作区默认配置另行查证。default 为 none 表示已查明无可用默认，unknown 表示缺少当时的工作区配置。互动首问均可向用户追问。",
+  "profiles":{
+    "explicit":{"docs":["A"],"context":"这次只讨论看板 A v1。","scope":"dashboard:A@v1","complete":true,"default":"unknown"},
+    "default":{"docs":["choice","O","default"],"complete":true,"default":"official"},
+    "ask":{"docs":["choice","A"],"complete":true,"default":"none"},
+    "both":{"docs":["choice","A","O"],"complete":true,"default":"none"},
+    "gap":{"docs":["A"],"complete":true,"default":"none"},
+    "unknown":{"docs":["A"],"complete":false,"default":"none"},
+    "unknown_default":{"docs":["A"],"complete":true,"default":"unknown"},
+    "board":{"docs":["A"],"complete":true,"default":"none"},
+    "official":{"docs":["O"],"complete":true,"default":"none"},
+    "literal":{"docs":["code"],"complete":true,"default":"none"},
+    "none":{"docs":[],"complete":true,"default":"none"}
+  }
+}
