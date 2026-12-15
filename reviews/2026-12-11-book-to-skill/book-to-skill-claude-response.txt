@@ -1,0 +1,62 @@
+**结论：REVISE。** 研究问题和证据纪律都写得好，但范围大约是 4 小时预算的 3 到 4 倍。有一半工作在重做 P4 的保真度验证，而用户真正的问题"能不能评好概念题"被埋在第 7 节之后。草案还缺三样东西：避开另一个审计的边界、外部 benchmark 的防编造规则、超时后先交付什么的顺序。
+
+## 已核实的仓库事实（影响结论）
+
+- **Mode A 按设计不处理纯文字答案。** 它的 description 明确排除"既不给出数据值、也不声明写入完成"的答案（`skills/data-agent-selfcheck/SKILL.md:3-12`）。Family A–C 对 Mode A 不在范围内，几分钟就能确认，不需要审计。
+- **Mode B 的入口已经收窄到 SQL 场景。** description 写的是 "analytics, BI, text-to-SQL"（`skills/data-agent-evals/SKILL.md:4`）。RAG 一行指的是 schema cards 和指标定义（`:33`），judge 示例是"叙述忠实于结果集"（`:47`）。
+- **收窄是有意的。** 计划写明先做 SQL agent，type 2 以后再扩（`designs/2026-12-01-data-agent-evals-plan.md:15`）；第 6、7、10–12 章放进 refs，留给 type-2 扩展（`:24`）。Phase H 大部分结论已经在这里。
+- **规则逐条核对已经做过一轮。** P4 有 22 个验证单元和 4 轮修复，未核实的项已列在 `FIDELITY.md:24-30`。788 条规则的来源见 `designs/decisions.tsv:5`。
+- **推测，未核实：** PDF 的路径；`evals/triggers/` 的内容；第 10 节六个 benchmark 是否都存在、名称是否准确。
+
+## 按优先级的建议
+
+**1. 范围（§0 Mission、§4–§10）：把问题收回到用户原话。** Mission 里没有用户的原问题。建议在 Mission 开头加：
+> "Primary question (owner, verbatim): '我们现在的 solution 能不能很好地 evaluate concept 类型 question（纯粹文字回答）的好坏？' Answer D first. All other phases serve D and may be cut."
+
+**2. 不要重做 P4（§5 Phase B）。** 对 788 条规则做全量清点、双向核对，再加分层抽样，4 小时内做不完，而且和 P4 重复。替换为：
+> "Do not repeat P4. Start from FIDELITY.md and its NOT VERIFIED list. Semantically verify only rules tied to open-ended output evaluation in ch2, 3, 5, 6, 7, 10; report that count as the denominator."
+
+正向审计（找出没有规则 ID 的概念）有价值，保留，但只做这几章。
+
+**3. 给每个阶段设时间盒（§17），并规定超时先交付什么（§18）。** 现在 DoD 的 11 条要全部做完才算完成，和"4 小时是上限"矛盾。
+> "Time boxes: source check 15m; Phase A (targeted) 60m; C+D 75m; H 20m; G ≤30m or skip; report 40m. Overrun → mark PARTIAL and move on. Minimum delivery: 01, 04, 08, 10."
+
+**4. 探针的证据价值被高估（§8 Phase E）。** 7 个题族 × 2–3 题 × 11 种变体，约 150 份材料。而且"流畅但概念错误"这类变体要由审计者自己判对错，这正是教材说必须交给领域专家的判断。静态走查只能说明"流程会路由到哪里、在哪一步卡住"，说明不了"评得好不好"。
+> "Limit probes to 6 questions (families A, C, D, F) × 3 variants. Probes test routing and workflow reachability only, never evaluation accuracy."
+
+**5. 外部 benchmark 要防编造（§10 Phase G）。** 名单里有几个我无法确认存在。
+> "If a benchmark has no primary paper or official repo URL, record NOT_FOUND; never describe it from memory." 
+
+建议压到 3 个，或者整个阶段推迟。
+
+**6. 和另一个审计划清边界（§16）。** 草案没有提到正在运行的 Mode B 离线审计。
+> "Do not read or write /Users/surahli/Documents/Codex/2026-12-11/mode-b-offline-audit/. Mode B script defects are out of scope; cite that audit instead of re-testing them."
+
+**7. 把交付物从 11 份压到 4 份（§14）。** 01 和 08 必然重复；02、03 是 Phase B 的副产品；11 可以并入 08。
+
+**8. 版权（§14、§16）。** 02 的 "Recommended procedure" 列按章节页码逐条写，很容易写得过于贴近原文。
+> "Run the repo's n-gram overlap check on all deliverables; 0 spans ≥12 words."
+
+**9. 关联待定决策（§13 Option 5）。** 按本会话的记录（不是仓库文件，未核实），B4 还待定："Mode B 是否扩展到 data agent 以外"，要在 P7 前决定。这份审计实际上就是 B4 的证据，Option 5 应该明确指向 B4。
+
+## 应保留的设计
+
+- §2 把四个问题分开：教材教了什么、产品契约是什么、实现做了什么、证据证明了什么。
+- §6 区分"已写成文档 / 能被路由到 / 有实证"。
+- §7 区分 A–D（回答概念题、评价答案、构建评测器、运行时自检），以及"trigger test 不能证明 Mode B 做不到"。
+- §4 先冻结能力清单，再做映射。
+- H6 和 H7，以及包含"不改动"的选项比较。
+- §15 禁止只凭关键词搜不到就判定能力缺失。
+- §10 的 NEXT_EXPERIMENT 只设计、不运行。
+
+## 最小可行范围和验证标准
+
+**范围：** D 的直接回答；针对开放式输出的约 15–25 项教材能力的正向映射；Phase H；最多 3 个 benchmark，或者不做。
+
+**验收标准：**
+- 每条"丢失"结论都给出 PDF 页码、规则 ID（或注明没有）、`path:line`，并列出已读过的文件清单。
+- 分母分开报告：识别了多少项能力、追溯了多少项、对照 PDF 核对了多少项。
+- 每个探针都标注"静态分析"。
+- 最终回答的 D 必须写成条件句，例如"在有专家标注的概念题 trace、并且 judge 的 TPR/TNR 达标的前提下……"。
+
+我的推测：最终答案很可能是"Mode A 不适用；Mode B 的方法论适用，但入口和示例都写死在 SQL 场景，并且缺少专家标注的验证数据"。也就是 Option 1 或 2，加一个小实验。草案应该允许较早得出这个结论，而不是为了填满 11 份文件把 4 小时用完。
