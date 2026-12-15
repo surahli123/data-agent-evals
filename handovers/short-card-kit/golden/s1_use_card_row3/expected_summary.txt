@@ -1,0 +1,7 @@
+time_limit=600
+plain: RIGHT=19 SHOWN=1 WRONG=6 NO_NUMBER=4 timeouts=1 misses=11 median_seconds=26.5
+card: RIGHT=22 SHOWN=0 WRONG=7 NO_NUMBER=1 timeouts=1 misses=8 median_seconds=36.5
+sentence: RIGHT=20 SHOWN=0 WRONG=9 NO_NUMBER=1 timeouts=1 misses=10 median_seconds=46.5
+plain->card: fixed=5 broken=2 both_right=17 both_miss=6
+card->sentence: fixed=1 broken=3 both_right=19 both_miss=7
+decision=Use the card (Step 4 row 3): plain 11, card 8, sentence 10

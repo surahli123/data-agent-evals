@@ -1,0 +1,3 @@
+time_limit=600
+plain: RIGHT=19 SHOWN=1 WRONG=6 NO_NUMBER=3 timeouts=1 misses=11 median_seconds=26.5
+decision=EXIT NON-ZERO, stderr names the run only

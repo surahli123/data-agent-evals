@@ -1,0 +1,91 @@
+run,version,question_key,expected,why
+16,plain,Q01,RIGHT,percent to fraction
+20,plain,Q02,RIGHT,"M suffix, round bank to 0.1M"
+4,plain,Q03,RIGHT,1.25M rounds half up to 1.3M
+70,plain,Q04,RIGHT,"one digit, bank exactly 4"
+21,plain,Q05,WRONG,"one digit, bank 4.2 not exact"
+74,plain,Q06,RIGHT,thousands comma
+30,plain,Q07,RIGHT,currency and K
+66,plain,Q08,RIGHT,"percent to fraction, 2 digits"
+78,plain,Q09,RIGHT,"fraction given, bank in percent"
+49,plain,Q10,RIGHT,inside tolerance 2
+90,plain,Q11,WRONG,outside tolerance 1
+85,plain,Q12,NO NUMBER,timeout
+82,plain,Q13,NO NUMBER,no number given
+61,plain,Q14,WRONG,only a range
+31,plain,Q15,SHOWN,one other value matches
+67,plain,Q16,WRONG,two other values
+17,plain,Q17,RIGHT,main right whatever else
+32,plain,Q18,RIGHT,negative
+47,plain,Q19,RIGHT,"zero, one digit exact"
+24,plain,Q20,RIGHT,12.34 rounds to 12.3
+69,plain,Q21,WRONG,12.36 rounds to 12.4
+68,plain,Q22,NO NUMBER,failure
+88,plain,Q23,RIGHT,two significant digits
+27,plain,Q24,NO NUMBER,"no number, left empty"
+19,plain,Q25,RIGHT,"one digit, exact"
+84,plain,Q26,WRONG,"one digit, bank 2.1M"
+35,plain,Q27,RIGHT,plain
+15,plain,Q28,RIGHT,plain
+53,plain,Q29,RIGHT,plain
+75,plain,Q30,RIGHT,plain
+33,card,Q01,RIGHT,exact
+28,card,Q02,RIGHT,exact
+86,card,Q03,RIGHT,exact
+11,card,Q04,RIGHT,exact
+22,card,Q05,WRONG,far off
+42,card,Q06,RIGHT,exact
+1,card,Q07,RIGHT,exact
+23,card,Q08,RIGHT,exact
+40,card,Q09,RIGHT,exact
+10,card,Q10,RIGHT,exact
+26,card,Q11,WRONG,far off
+44,card,Q12,NO NUMBER,timeout
+39,card,Q13,RIGHT,exact
+59,card,Q14,RIGHT,exact
+37,card,Q15,WRONG,far off
+45,card,Q16,RIGHT,exact
+50,card,Q17,RIGHT,exact
+41,card,Q18,RIGHT,exact
+14,card,Q19,RIGHT,exact
+48,card,Q20,RIGHT,exact
+13,card,Q21,WRONG,far off
+79,card,Q22,RIGHT,exact
+7,card,Q23,RIGHT,exact
+55,card,Q24,WRONG,far off
+12,card,Q25,RIGHT,exact
+8,card,Q26,RIGHT,exact
+71,card,Q27,WRONG,far off
+58,card,Q28,WRONG,far off
+34,card,Q29,RIGHT,exact
+80,card,Q30,RIGHT,exact
+62,sentence,Q01,RIGHT,exact
+3,sentence,Q02,RIGHT,exact
+51,sentence,Q03,RIGHT,exact
+76,sentence,Q04,RIGHT,exact
+25,sentence,Q05,WRONG,far off
+64,sentence,Q06,RIGHT,exact
+81,sentence,Q07,RIGHT,exact
+46,sentence,Q08,RIGHT,exact
+36,sentence,Q09,RIGHT,exact
+5,sentence,Q10,RIGHT,exact
+60,sentence,Q11,WRONG,far off
+72,sentence,Q12,NO NUMBER,timeout
+2,sentence,Q13,RIGHT,exact
+73,sentence,Q14,RIGHT,exact
+56,sentence,Q15,WRONG,far off
+63,sentence,Q16,RIGHT,exact
+6,sentence,Q17,RIGHT,exact
+89,sentence,Q18,RIGHT,exact
+87,sentence,Q19,RIGHT,exact
+52,sentence,Q20,RIGHT,exact
+77,sentence,Q21,WRONG,far off
+54,sentence,Q22,RIGHT,exact
+18,sentence,Q23,RIGHT,exact
+65,sentence,Q24,WRONG,far off
+29,sentence,Q25,RIGHT,exact
+9,sentence,Q26,RIGHT,exact
+38,sentence,Q27,RIGHT,exact
+57,sentence,Q28,RIGHT,exact
+43,sentence,Q29,RIGHT,exact
+83,sentence,Q30,WRONG,far off

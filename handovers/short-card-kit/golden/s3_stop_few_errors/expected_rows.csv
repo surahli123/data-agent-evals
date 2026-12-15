@@ -1,0 +1,31 @@
+run,version,question_key,expected,why
+5,plain,Q01,WRONG,far off
+14,plain,Q02,WRONG,far off
+3,plain,Q03,WRONG,far off
+22,plain,Q04,WRONG,far off
+17,plain,Q05,RIGHT,exact
+23,plain,Q06,RIGHT,exact
+27,plain,Q07,RIGHT,exact
+18,plain,Q08,RIGHT,exact
+29,plain,Q09,RIGHT,exact
+6,plain,Q10,RIGHT,exact
+25,plain,Q11,RIGHT,exact
+13,plain,Q12,RIGHT,exact
+26,plain,Q13,RIGHT,exact
+20,plain,Q14,RIGHT,exact
+21,plain,Q15,RIGHT,exact
+12,plain,Q16,RIGHT,exact
+2,plain,Q17,RIGHT,exact
+15,plain,Q18,RIGHT,exact
+28,plain,Q19,RIGHT,exact
+8,plain,Q20,RIGHT,exact
+4,plain,Q21,RIGHT,exact
+19,plain,Q22,RIGHT,exact
+9,plain,Q23,RIGHT,exact
+10,plain,Q24,RIGHT,exact
+30,plain,Q25,RIGHT,exact
+24,plain,Q26,RIGHT,exact
+1,plain,Q27,RIGHT,exact
+16,plain,Q28,RIGHT,exact
+7,plain,Q29,RIGHT,exact
+11,plain,Q30,RIGHT,exact
