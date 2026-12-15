@@ -22,27 +22,71 @@ This guide is for the owner and for the agent on the company computer. It says w
 
 You do not need `designs/`, `reviews/`, `notes/` or `analysis/` to deploy. They are background for maintainers.
 
-## 2. Find out the company setup first
+## 2. Start here: the prompt for the company agent
 
-Paste this into the company agent. It only asks questions; it changes nothing.
+The owner pastes this prompt into the company agent. It runs the whole setup in stages and stops for approval before it installs anything. **Agent: if the owner already gave you this prompt, do not start it again. Continue with the stage you are in.**
+
+There are two versions. They differ only in the `SOURCE` paragraph:
+
+- **Version A:** company policy allows the work machine to read and download from this public GitHub repo. Paste the prompt as it is.
+- **Version B:** policy forbids it, or you are not sure. The owner first carries the files in (section 4, Route 2). Then replace the `SOURCE` paragraph with the one below the prompt. The smallest set to carry in is `DEPLOY.md` and the unzipped `data-agent-selfcheck/` folder from `dist/mode-a.zip`, because many agents cannot open a zip. That is enough for Mode A. Add the repo ZIP contents, unzipped, only if you may want another part.
 
 ```text
-I want to install some evaluation tools for data answers. Do not install or run anything yet.
-Answer each item from your own settings, config or docs. If you cannot check an item, write "not known". Do not guess.
+Help me set up a small set of evaluation tools for data answers on this computer. The guide is DEPLOY.md. Work in stages and stop where I say stop.
 
+SOURCE
+Company policy allows reading and downloading from this public repo. Read the guide here:
+https://raw.githubusercontent.com/surahli123/data-agent-evals/feat/v1-distill/DEPLOY.md
+If you cannot open it, stop and tell me. Do not look for another copy or work from memory.
+
+RULES FOR THE WHOLE TASK
+- The repo is public. Never push, commit or post anything to it. Never put company questions, answers, values, metric names, SQL, table or system names, or error messages in the repo copy.
+- Keep all company files and outputs in ~/company-evals/, outside the repo copy.
+- Do not edit any SKILL.md.
+- Do not install, download, change a setting or run a test until I approve that step. Reading DEPLOY.md is allowed now. Never change a control you do not own; tell me instead.
+- If a check fails or a fact is unknown, say so. Do not guess or work around it.
+
+STAGE 1: CHECK THE SETUP (read only)
+Read all of DEPLOY.md. Then answer each item from your settings, config or docs, and say where you found it. The only commands you may run in this stage are `python3 --version` and `git --version`. If you cannot check an item, write "not known".
 1. Which agent platform are you: Claude Code, Codex, or something else? If something else, name it.
 2. Where do you load skills or reference documents from? Give the path or the setting name.
 3. Can you run shell commands and python3 here? Which python3 version?
-4. Can you run git, and can you reach github.com?
+4. Can you run git, and can you reach github.com? If policy forbids GitHub here, write "not allowed" and do not test it.
 5. Can you start a new session with no memory of earlier ones, for each item in a list?
 6. Can you query data tables yourself, or do you only see finished metrics?
 7. Does any self-check or skill already run on every answer without being called?
-8. Is there a numerical question bank with checked answers? If so, can you open those answers?
+8. Is there a numerical question bank with checked answers? If so, could you open those answers? Answer from the access settings only. Do not open them.
 
-Then read DEPLOY.md (if you have it) and propose which parts of its section 3 fit these answers. Wait for my approval.
+STAGE 2: PROPOSE A PLAN
+Use section 3 of DEPLOY.md to choose what fits. Give me:
+- a table: part, deploy or skip, the reason, and which item above it depends on;
+- the exact commands and file locations for each part you would deploy;
+- what I must check or do by hand.
+Recommend the smallest useful setup first. If nothing fits, say so.
+Then STOP and wait for my approval.
+
+STAGE 3: INSTALL (only what I approved)
+Follow sections 4 and 5. If you clone the repo, block pushes from that copy. Confirm that Mode A is the frozen version before you install it. Mode A must run only when I call it by name. Then run the checks in section 5 and show me the result of each one. Ask me which questions to use for the Mode A checks; do not choose them yourself. If I must start a new session or call the skill myself, tell me exactly what to type. If you have no shell, give me the steps to do by hand.
+
+STAGE 4: SHORT CARD TEST AND CONCEPT BENCHMARK
+Do not start either one as part of the install. If one fits, tell me what it needs and how much work it is, then wait for a separate approval.
+
+AT THE END
+Report what was installed and where, each check as passed or failed, and what is still open. Then give me a separate summary that is safe to take outside the company, using only the forms in section 8 of DEPLOY.md.
+
+Start with Stage 1 now.
 ```
 
-The owner checks items 1, 5, 7 and 8 in the settings by hand. The agent can be wrong about itself. If the owner's check and the agent's answer differ, use the owner's check.
+For version B, use this `SOURCE` paragraph instead, and fill in the folder:
+
+```text
+SOURCE
+Company policy does not allow downloading from GitHub here. I have put DEPLOY.md and the files in this folder: <folder path>
+Use only those files. Download nothing. Follow Route 2 in section 4. The SHA-256 values there must be checked before Mode A is installed. If you cannot compute SHA-256 yourself, do not say that they match: give me the expected values and ask me to check them.
+If DEPLOY.md or a Mode A file is missing, stop and tell me which one. If a file for another part is missing, write "files not provided" for that part in the plan and continue.
+```
+
+Before approving the plan, the owner checks items 1, 5, 7 and 8 in the settings by hand. The agent can be wrong about itself. If the owner's check and the agent's answer differ, use the owner's check.
 
 ## 3. Choose what to deploy
 
@@ -60,7 +104,7 @@ If none applies, install nothing. If item 6 says the agent sees only finished me
 
 ## 4. Get the files
 
-**Route 1: the work machine may use GitHub** (policy allows it and item 4 is "yes"):
+**Route 1: the work machine may use GitHub** (policy allows it and item 4 is "yes"). Run these from your home folder or a code folder, never from inside `~/company-evals/`:
 
 ```bash
 git clone -b feat/v1-distill https://github.com/surahli123/data-agent-evals.git
@@ -150,7 +194,7 @@ Key points:
 
 ## 7. The concept-question benchmark
 
-**What works today.** It judges labelled answers about one fictional metric, enterprise-search click-through rate, under two definitions: dashboard A v1 and official rule O1. You may also add a question about an existing fictional query (q10–q60) by the checklist in its README. All questions, records and rules are fictional, and most are in Chinese. To check it runs, start in the `data-agent-evals-concept` folder from section 4:
+**What works today.** It judges labelled answers about one fictional metric, enterprise-search click-through rate, under two definitions: dashboard A v1 and official rule O1. You may also add a question about an existing fictional query (q10–q60) by the checklist in its README. All questions, records and rules are fictional, and most are in Chinese. To check it runs, start in the `data-agent-evals-concept` folder from section 4 (Route 2: the unzipped ZIP of the concept branch):
 
 ```bash
 cd prototypes/metric_definition_benchmark
