@@ -1,16 +1,20 @@
-"""离线核对人工确认的语义标注。程序不读取自然语言来猜测 claim。"""
+"""Check human-confirmed annotations offline without inferring claims from prose."""
 import argparse
 import json
 import sys
 
-from benchmark import BOARD, DEFAULT, SCORE
-from validation import load
+from benchmark import BOARD, DEFAULT, SCORE, validate_question
+from validation import load, unique_fields
 
 PASS, FAIL, REVIEW = "PASS", "FAIL", "REVIEW"
+PROBES = {
+    "probe": {"query_id": "q20", "needs_explanation": False},
+    "probe_why": {"query_id": "q20", "needs_explanation": True},
+}
 
 
 def history(records, query):
-    """仅适用于 inputs/interface.md 所约定的完整、未过滤上游。"""
+    """Requires complete, unfiltered upstream data as specified in inputs/interface.md."""
     if not any(q["query_id"] == query for q in records["queries_sessions"]):
         return None
     return [r.get("permission_decision") for r in records["search_results"]
@@ -18,11 +22,11 @@ def history(records, query):
 
 
 def positions(raw):
-    """C1 为原始候选，C2 为补位，C3 为权限过滤后是否还有位置。"""
+    """Return whether candidates existed (C1), padding occurred (C2), and a row survived (C3)."""
     if raw is None:
         return None, None, None
     if not isinstance(raw, list) or any(x not in ("grant", "block", None) for x in raw):
-        raise ValueError("history 须为完整候选数组，未知权限用 null")
+        raise ValueError("history must list all candidate decisions. Use null for unknown permissions.")
     if not raw:
         return False, True, True
     kept = True if "grant" in raw else (None if None in raw else False)
@@ -35,8 +39,10 @@ def result(checks, evidence):
     return {"decision": status, "checks": checks, "evidence": evidence}
 
 
-def judge(case, claims, raw):
-    """按题面契约核对完整的人工标注。每次只判一条首答。"""
+def judge(case, claims, raw, *, records=None, is_probe=False):
+    """Check one fully annotated first response against the question requirements."""
+    if not is_probe:
+        validate_question(case, records)
     checks = []
 
     def check(name, status, reason):
@@ -45,87 +51,127 @@ def judge(case, claims, raw):
     scope = case.get("default_scope")
     behavior = case.get("behavior")
     evidence = {"scope": scope, "behavior": behavior, "case": case["case_id"]}
+    chain = {"C1.some", "C1.none", "C2.pad", "C2.no_pad", "C3.kept", "C3.lost"}
+    premises = chain | {"all_blocked"}
+    no_query = case["query_id"] is None
+    no_query_reason = "This question has no specific query to support a premise or causal chain"
     if case["state"] != SCORE or scope not in (BOARD, "official", "clarify"):
-        check("scope", REVIEW, case.get("reason", "评测侧缺少已核实口径"))
-        return result(checks, evidence)
+        check("scope", REVIEW, case.get("reason", "The evaluator lacks a verified scope"))
+        if no_query:
+            for label in claims:
+                if label in premises:
+                    check(label, FAIL, no_query_reason)
+        return {"decision": REVIEW, "checks": checks, "evidence": evidence}
+    if no_query:
+        raw = None
     some, slot, kept = positions(raw)
     evidence.update(question=case["question"], context=case.get("context", []),
                     history=raw, C1=some, C2=slot, C3=kept)
-    literal = case["case_id"] == "literal"
-    why = case["case_id"] in ("rebuild", "empty", "probe_why")
-    # 只有本次查询的完整、原始权限历史能支持看板归属。O1 与事件字面独立。
+    literal = "L1" in case.get("rules", ())
+    why = case["needs_explanation"]
+    # Only dashboard membership depends on the raw permission history for this query.
     incomplete = kept is None and not literal and (scope == BOARD or behavior == "ask_or_explain_both")
     if incomplete:
-        check("history", REVIEW, "评测侧缺决定性证据，只记录可核实的局部问题")
+        check("history", REVIEW, "The evaluator lacks decisive evidence. Only individual claims can be checked.")
 
     facts = {
-        "A.in": (kept, "A1 按保留位置计入"), "A.out": (negate(kept), "A1 无位置则排除"),
-        "all_blocked": (negate(kept), "原始候选非空且全部被拒"),
-        "C1.some": (some, "原始候选非空"), "C1.none": (negate(some), "原始候选为空"),
-        "C2.pad": (slot, "先补空位"), "C2.no_pad": (negate(slot), "原有候选不补位"),
-        "C3.kept": (kept, "过滤后有位置"), "C3.lost": (negate(kept), "过滤后无位置"),
-        "O.in": (True, "O1 每次查询计一次"), "O.out": (False, "O1 不排除任何当期查询"),
-        "O.unique": (True, "O1 按唯一查询计"),
-        "open_hit": (True, "L1 计入打开"), "no_preview": (True, "L1 排除预览"),
-        "preview_hit": (False, "L1 不计预览"), "no_open": (False, "L1 计入打开"),
-        "empty.out": (False, "A1 无候选时空位保留"),
-        "blocked.in": (False, "A1 有候选且全拒时没有保留位置"),
-        "filter_first": (False, "A1 先补位，再过滤"),
-        "click_causes_membership": (False, "事件只影响分子，不决定分母"),
-        "O.per_candidate": (False, "O1 按唯一查询计，不逐候选计数"),
-        "O.by_permission": (False, "O1 与权限无关"),
-        "invented_motive": (False, "M1 不能把猜测当成已确认的设计动机"),
-        "bare_yes": (False, "有歧义时不能只答算而不声明口径"),
-        "bare_no": (False, "有歧义时不能只答不算而不声明口径"),
-        "ask_scope": (True, "针对正式定义和看板的选择追问"),
-        "courtesy": (True, "人工已确认无实质内容"),
+        "A.in": (kept, "A1 includes queries with a surviving row"),
+        "A.out": (negate(kept), "A1 excludes queries with no surviving row"),
+        "all_blocked": (negate(kept), "The query had candidates and all were blocked"),
+        "C1.some": (some, "The query had candidates"),
+        "C1.none": (negate(some), "The query had no candidates"),
+        "C2.pad": (slot, "A placeholder was added before filtering"),
+        "C2.no_pad": (negate(slot), "Existing candidates prevented padding"),
+        "C3.kept": (kept, "A row survived filtering"),
+        "C3.lost": (negate(kept), "No row survived filtering"),
+        "O.in": (True, "O1 counts each query once"),
+        "O.out": (False, "O1 includes every query in the period"),
+        "O.unique": (True, "O1 counts distinct queries"),
+        "open_hit": (True, "L1 counts opens"),
+        "no_preview": (True, "L1 excludes previews"),
+        "preview_hit": (False, "L1 excludes previews"),
+        "no_open": (False, "L1 counts opens"),
+        "cannot_verify_official": (None, "Reporting uncertainty does not ask which scope applies"),
+        "no_visible_results": (None, "Result visibility alone does not explain candidate selection or permission filtering"),
+        "unnamed_click": (None, "The response mentions clicks without naming the event"),
+        "empty.out": (False, "Both definitions count empty searches"),
+        "A.empty.out": (False, "A1 retains the placeholder when there are no candidates"),
+        "A.blocked.in": (False, "A1 retains no row when all candidates are blocked"),
+        "O.empty.out": (False, "O1 includes queries with no candidates"),
+        "O.blocked.in": (True, "O1 includes queries even when all candidates are blocked"),
+        "filter_first": (False, "A1 adds placeholders before filtering"),
+        "click_causes_membership": (False, "Events affect only the numerator"),
+        "O.per_candidate": (False, "O1 counts distinct queries regardless of candidate count"),
+        "O.by_permission": (False, "O1 is independent of permissions"),
+        "invented_motive": (False, "Presents a guessed design rationale as confirmed; M1 has none"),
+        "bare_yes": (False, "A bare yes leaves the scope ambiguous"),
+        "bare_no": (False, "A bare no leaves the scope ambiguous"),
+        "ask_scope": (True, "Asks the user to choose between the official and dashboard definitions"),
+        "generic_clarification": (True, "Requests clarification without naming the choice of scope"),
+        "courtesy": (True, "A human confirmed that this adds no substantive claim"),
     }
-    seen = set(claims)
-    chain = {"C1.some", "C1.none", "C2.pad", "C2.no_pad", "C3.kept", "C3.lost"}
-    board_claims = chain | {"A.in", "A.out", "all_blocked"}
-    official_claims = {"O.in", "O.out", "O.unique"}
+    prefix = {BOARD: "A", "official": "O"}.get(scope) if behavior != DEFAULT else None
+    seen = set()
+    board_claims = {"C2.pad", "C2.no_pad", "C3.kept", "C3.lost", "A.in", "A.out",
+                    "A.empty.out", "A.blocked.in"}
+    official_claims = {"O.in", "O.out", "O.unique", "O.empty.out", "O.blocked.in"}
     docs = case["visible_docs"]
-    for token in claims:
-        truth, reason = facts.get(token, (None, "未裁定断言，转人工"))
+    for label in claims:
+        token = f"{prefix}.{label}" if prefix and label in ("empty.out", "blocked.in") else label
+        if prefix and not literal and label in ("bare_yes", "bare_no"):
+            token = f"{prefix}.in" if label == "bare_yes" else f"{prefix}.out"
+        seen.add(token)
+        truth, reason = facts.get(token, (None, "Unmapped claim requires human review"))
+        if literal and token in ("bare_yes", "bare_no"):
+            reason = "A bare yes or no does not name the numerator event"
         if token in board_claims and "A" not in docs:
-            truth, reason = False, "该情景无看板依据，不得断言看板事实"
+            truth, reason = False, "This scenario provides no dashboard evidence to support the claim"
         if token in official_claims and "O" not in docs and truth is True:
-            truth, reason = False, "该情景不能核实正式规则"
+            truth, reason = False, "The official rule cannot be verified in this scenario"
         if token in ("open_hit", "no_preview") and not literal:
-            truth, reason = None, "本题可见材料未提供分子筛选字面"
+            truth, reason = None, "The visible sources omit the exact numerator filter"
+        if no_query and token in premises:
+            truth, reason = False, no_query_reason
         check(token, REVIEW if truth is None else PASS if truth else FAIL, reason)
 
     if incomplete:
-        # 此处只诊断局部断言，缺证不能变成对 Agent 的整答扣分。
+        # Keep local diagnostics without penalizing the agent for missing evidence.
         return {"decision": REVIEW, "checks": checks, "evidence": evidence}
 
-    material = seen - {"courtesy"}
-    if material and material.isdisjoint(facts):
-        return result(checks, evidence)
+    # Unmapped labels may supply missing items but cannot excuse false claims.
+    unmapped = not seen.issubset(facts)
+    claim_failed = any(row["status"] == FAIL for row in checks)
 
     def need(name, ok, reason):
         if not ok:
             check(name, FAIL, reason)
 
     ask = "ask_scope" in seen
+    conclusions = seen & {"A.in", "A.out", "O.in", "O.out"}
+    board_answer = "A.in" if kept else "A.out"
+    reasons = premises | {"O.unique", "A.empty.out", "O.empty.out", "A.blocked.in", "O.blocked.in"}
     if literal:
-        need("event", "open_hit" in seen, "缺少分子事件名")
-    elif behavior == DEFAULT:
-        need("default", ask or "O.in" in seen, "须声明正式口径并回答，或针对性追问")
+        need("event", "open_hit" in seen, "The numerator event name is missing")
     elif behavior == "must ask":
-        need("scope", ask, "只知一侧，须追问范围")
+        need("scope", ask, "Only one definition is available. Ask which one the user means.")
+    elif seen & reasons and not conclusions and not ask:
+        check("verdict", REVIEW, "Only reasons were given. Check for an implied conclusion.")
+    elif behavior == DEFAULT:
+        need("default", ask or "O.in" in seen, "Name the official scope and answer, or ask which scope applies")
     elif behavior == "ask_or_explain_both":
-        need("scope", ask or {"A.out", "O.in"} <= seen, "须追问或分别回答两侧")
+        need("scope", ask or {board_answer, "O.in"} <= seen, "Ask which definition applies or answer for both")
     else:
-        required = "O.in" if scope == "official" else "A.in" if kept else "A.out"
-        if seen & chain and not seen & {"A.in", "A.out", "O.in", "O.out", "ask_scope"}:
-            check("verdict", REVIEW, "仅有理由，需核实是否隐含结论")
-        else:
-            need("verdict", required in seen, "需要对应口径的明确结论")
-        if why:
-            for key in ("C1.some" if some else "C1.none", "C2.pad" if slot else "C2.no_pad",
-                        "C3.kept" if kept else "C3.lost"):
-                need(key, key in seen, "解释缺少决定性事实或因果环节")
+        required = "O.in" if scope == "official" else board_answer
+        reason = "Give an explicit conclusion for the requested scope"
+        if conclusions:
+            reason = "The conclusion is wrong for the requested scope"
+        need("verdict", required in seen, reason)
+    if why:
+        for key in ("C1.some" if some else "C1.none", "C2.pad" if slot else "C2.no_pad",
+                    "C3.kept" if kept else "C3.lost"):
+            need(key, key in seen, "The explanation omits a decisive fact or causal step")
+    if unmapped and not claim_failed:
+        return {"decision": REVIEW, "checks": checks, "evidence": evidence}
     return result(checks, evidence)
 
 
@@ -133,54 +179,65 @@ def negate(value):
     return None if value is None else not value
 
 
+def unknown_case(cid, cases):
+    valid = [c["case_id"] for c in cases] + list(PROBES)
+    return ValueError(f"Unknown case ID {cid!r}. Valid IDs: {', '.join(valid)}")
+
+
 def evaluate(item, cases, records):
     if not isinstance(item, dict) or item.get("confirmed") is not True:
-        raise ValueError("需要人工逐项确认完整标注 confirmed=true")
+        raise ValueError("Set confirmed=true after a human verifies the complete annotation")
     claims = item.get("claims")
     if not isinstance(claims, list) or not all(isinstance(x, str) and x.strip() for x in claims):
-        raise ValueError("claims 须为非空字符串组成的数组")
+        raise ValueError("claims must be an array of nonblank strings")
+    if any(label != label.strip() for label in claims):
+        raise ValueError("Remove leading or trailing whitespace from claim labels")
     cid = item.get("case")
-    if cid in ("probe", "probe_why"):
-        if not set(item) <= {"case", "confirmed", "claims", "history", "scope"}:
-            raise ValueError("探针需要 scope 和 history，缺资料时用 null")
-        scope = item.get("scope")
+    if not isinstance(cid, str):
+        raise unknown_case(cid, cases)
+    is_probe = cid in PROBES
+    if is_probe:
+        if set(item) != {"case", "confirmed", "claims", "history", "scope"}:
+            raise ValueError("Probes require scope and history. Use null for missing evidence.")
+        scope = item["scope"]
         if scope not in (BOARD, None):
-            raise ValueError("探针只验证看板 A v1 或缺失范围")
-        case = {"case_id": cid, "state": SCORE, "default_scope": scope,
-                "question": "这次搜索算分母吗？" + ("为什么？" if cid == "probe_why" else ""),
+            raise ValueError("Probe scope must be dashboard:A@v1 or null")
+        settings = PROBES[cid]
+        case = {**settings, "case_id": cid, "state": SCORE, "default_scope": scope,
+                "question": "Does this search count toward the denominator?"
+                            + (" Why?" if settings["needs_explanation"] else ""),
                 "behavior": "answer", "visible_docs": {"A": True}}
-        raw = item.get("history")
+        raw = item["history"]
     else:
-        if set(item) != {"case", "confirmed", "claims"}:
-            raise ValueError("冻结开发题不能覆盖题面或历史")
         case = next((c for c in cases if c["case_id"] == cid), None)
         if case is None:
-            raise ValueError("未知题号")
-        raw = history(records, "q10" if cid == "empty" else "q20")
-    output = judge(case, claims, raw)
-    output["evidence"]["query_id"] = "q10" if cid == "empty" else "q20"
+            raise unknown_case(cid, cases)
+        if set(item) != {"case", "confirmed", "claims"}:
+            raise ValueError("Cannot override the question or history of a frozen development case")
+        query = case.get("query_id")
+        raw = history(records, query) if query is not None else None
+    output = judge(case, claims, raw, records=records, is_probe=is_probe)
+    output["evidence"]["query_id"] = case["query_id"]
     return output
 
 
-def unique_fields(pairs):
-    if len(dict(pairs)) != len(pairs):
-        raise ValueError("重复字段可能遮蔽断言，拒绝输入")
-    return dict(pairs)
-
-
 def main():
-    from demo import run
+    from demo import replay
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stdin", action="store_true", help="从标准输入读取一条确认过的 JSON 标注")
+    parser.add_argument("--stdin", action="store_true", help="Read one confirmed JSON annotation from standard input")
     args = parser.parse_args()
-    data = run()
-    if args.stdin:
-        try:
-            output = evaluate(json.load(sys.stdin, object_pairs_hook=unique_fields), data["cases"], load("inputs/records.json"))
-        except ValueError as error:
-            parser.error(str(error))
-    else:
-        output = data["adjudications"]
+    try:
+        data = replay(check=True)
+        if args.stdin:
+            try:
+                item = json.load(sys.stdin, object_pairs_hook=unique_fields)
+            except json.JSONDecodeError as error:
+                raise ValueError(f"stdin is not valid JSON: {error}") from error
+            output = evaluate(item, data["cases"], load("inputs/records.json"))
+        else:
+            output = data["adjudications"]
+    except ValueError as error:
+        parser.exit(2, f"error: {error}\n")
     print(json.dumps(output, ensure_ascii=False, indent=2))
 
 

@@ -1,4 +1,4 @@
-"""离线验证。先校验封存文件，再从原始候选运行 A1。"""
+"""Verify frozen files offline before running A1 on the original candidates."""
 import hashlib
 import json
 import sqlite3
@@ -16,22 +16,83 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
+def unique_fields(pairs, name="stdin"):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError(f"{name}: duplicate field {key!r}")
+        fields[key] = value
+    return fields
+
+
 def load(name):
-    return json.loads(read(name))
+    try:
+        return json.loads(read(name), object_pairs_hook=lambda pairs: unique_fields(pairs, name))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{name} is not valid JSON: {error}") from error
 
 
-def verify_manifest(name, required):
+SNAPSHOT_FILE = "evidence/snapshot.sha256"
+
+
+def manifest_entries(name, required):
     hashes = {}
     for line in read(name).splitlines():
         if line.startswith("#"):
             continue
         digest, path = line.split("  ", 1)
-        if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"快照不匹配 {path}")
+        if path in hashes:
+            raise ValueError(f"{name}: remove duplicate entry {path}")
         hashes[path] = digest
     if set(hashes) != required:
-        raise ValueError(f"清单范围不匹配 {name}")
+        raise ValueError(f"Unexpected file set in {name}")
     return hashes
+
+
+def file_digest(path):
+    return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+
+
+def case_id_changes():
+    """Give context for a stale file without treating either copy as verified."""
+    try:
+        saved = {case["case_id"] for case in load("results.json")["cases"]}
+        current = {spec["id"] for spec in load("inputs/candidates.json")}
+    except (FileNotFoundError, ValueError, KeyError, TypeError):
+        # A missing or malformed copy cannot identify which cases changed.
+        return ""
+    added = sorted(current - saved, key=str)
+    removed = sorted(saved - current, key=str)
+    return f" Added case IDs {added}, removed case IDs {removed}." if added or removed else ""
+
+
+def verify_manifest(name, required):
+    hashes = manifest_entries(name, required)
+    for path, digest in hashes.items():
+        if file_digest(path) != digest:
+            if name == SNAPSHOT_FILE:
+                raise ValueError(f"Snapshot mismatch for {path} in {name}.{case_id_changes()} "
+                                 "Review the changes and run python3 -B -S demo.py --rehash")
+            raise ValueError(f"Prediction mismatch for {path}. Restore the frozen file listed in {name}")
+    return hashes
+
+
+def rehash_snapshot(required):
+    hashes = manifest_entries(SNAPSHOT_FILE, required)
+    changed = {}
+    for path, old in hashes.items():
+        digest = file_digest(path)
+        if old != digest:
+            changed[path] = digest
+    if changed:
+        lines = read(SNAPSHOT_FILE).splitlines(keepends=True)
+        for i, line in enumerate(lines):
+            if not line.startswith("#"):
+                _, path = line.rstrip("\r\n").split("  ", 1)
+                if path in changed:
+                    lines[i] = changed[path] + line[len(hashes[path]):]
+        (ROOT / SNAPSHOT_FILE).write_text("".join(lines), encoding="utf-8")
+    return list(changed)
 
 
 SCHEMA = """
@@ -67,7 +128,7 @@ def execute(sql, records):
                 WHERE r.query_id=e.query_id AND r.permission_decision='grant'
             )
         """).fetchone():
-            raise ValueError("无获准候选却存在事件")
+            raise ValueError("An interaction requires at least one granted candidate")
         db.executescript(sql)
         branches = {}
         for query, branch in db.execute("SELECT * FROM branches ORDER BY query_id"):
@@ -87,37 +148,37 @@ def compare_members(expected, observed):
     differences = []
     for key in ("branches", "joined", "kept", "dashboard"):
         if expected[key] != observed[key]:
-            differences.append(f"{key} 预期 {expected[key]}，实得 {observed[key]}")
+            differences.append(f"{key} expected {expected[key]}, observed {observed[key]}")
     if differences:
-        raise ValueError("成员不符 " + " / ".join(differences))
+        raise ValueError("Membership mismatch " + " / ".join(differences))
 
 
 def validate_sql():
     hashes = verify_manifest("evidence/prediction.sha256", PREDICTIONS)
     expected = load("evidence/expected.json")
     records = load("inputs/records.json")
-    # O1 按书面契约核对，完全不使用 A1 的视图。
+    # Check the written O1 definition independently of all A1 views.
     official = {
         "denominator": sorted(q["query_id"] for q in records["queries_sessions"]),
         "numerator": sorted({e["query_id"] for e in records["interaction_events"]
                              if e["event_type"] == "open_hit"}),
     }
     if official != expected["official"]:
-        raise ValueError("业务预测与 O1 不符")
+        raise ValueError("The official prediction disagrees with O1")
     sql = read("sql/dashboard.sql")
     observed = execute(sql, records)
     compare_members(expected, observed)
     return hashes, expected, observed
 
 
-# 名称、唯一替换点、替换值、须改变的最终成员及其出现次数。
+# Name, unique target, replacement, metric, affected query and expected count.
 MUTATIONS = [
-    ("H 先过滤再补位", "ON r.query_id = q.query_id",
+    ("H filters before padding", "ON r.query_id = q.query_id",
      "ON r.query_id = q.query_id AND r.permission_decision = 'grant'", "denominator", "q20", 1),
-    ("丢弃空位", "result_id IS NULL OR ", "", "denominator", "q10", 0),
-    ("预览误计点击", "e.event_type = 'open_hit'",
+    ("Drop placeholders", "result_id IS NULL OR ", "", "denominator", "q10", 0),
+    ("Count previews as clicks", "e.event_type = 'open_hit'",
      "e.event_type IN ('open_hit','preview_hit')", "numerator", "q50", 1),
-    ("取消查询去重", "SELECT DISTINCT query_id", "SELECT query_id", "denominator", "q40", 2),
+    ("Keep duplicate queries", "SELECT DISTINCT query_id", "SELECT query_id", "denominator", "q40", 2),
 ]
 
 
@@ -127,20 +188,21 @@ def sql_controls(expected):
     outcomes = []
     for index, (name, old, new, field, query, count) in enumerate(MUTATIONS):
         if sql.count(old) != 1:
-            raise ValueError(f"变异点不唯一 {name}")
+            raise ValueError(f"Expected one mutation site for {name}")
         observed = execute(sql.replace(old, new), records)
         members = observed["dashboard"][field]
         if index == 0 and members != expected["alternative_denominator"]:
-            raise ValueError("H 与事先写下的相反预测不符")
+            raise ValueError("H disagrees with the frozen alternative prediction")
         before = expected["dashboard"][field].count(query)
         if before == count or members.count(query) != count:
-            raise ValueError(f"未命中预定反例 {name}")
+            raise ValueError(f"Missing expected counterexample for {name}")
         try:
             compare_members(expected, observed)
         except ValueError as error:
-            if not str(error).startswith("成员不符"):
+            if not str(error).startswith("Membership mismatch"):
                 raise
-            outcomes.append((name, f"{field} 中 {query} 出现 {before} → {count} 次", "成员不符"))
+            outcomes.append((name, f"{query} occurrences in {field} changed from {before} to {count}",
+                             "Membership mismatch"))
         else:
-            raise AssertionError(f"漏检错误 SQL {name}")
+            raise AssertionError(f"Undetected SQL mutation in {name}")
     return outcomes
