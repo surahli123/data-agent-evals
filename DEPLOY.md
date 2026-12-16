@@ -41,20 +41,20 @@ Read the full text, not a summary. If your web tool gives only a summary, print 
 
 RULES FOR THE WHOLE TASK
 - The repo is public. Never push, commit or post anything to it. Never put company questions, answers, values, metric names, SQL, table or system names, or error messages in the repo copy.
-- Keep all company files and outputs in ~/company-evals/, outside the repo copy.
+- Keep all company files and outputs in ~/company-evals/, outside the repo copy. Exception: question-bank answers and test scores stay where you cannot open them.
 - Do not edit any SKILL.md.
 - Do not install, download, change a setting or run a test until I approve that step. Reading DEPLOY.md is allowed now. Never change a control you do not own; tell me instead.
 - If a check fails or a fact is unknown, say so. Do not guess or work around it.
 
 STAGE 1: CHECK THE SETUP (read only)
-Read all of DEPLOY.md. Then answer each item from your settings, config or docs, and say where you found it. In this stage, run only commands that read: commands that show DEPLOY.md, your own settings or your skill folders, plus `python3 --version`, `git --version` and, only if SOURCE allows GitHub, `git ls-remote https://github.com/surahli123/data-agent-evals.git`. If you cannot check an item, write "not known".
+Read all of DEPLOY.md. Then answer each item from your settings, config or docs, and say where you found it. In this stage, run only commands that read: commands that show DEPLOY.md, the files I gave you, your own settings (never secrets or credential files) or your skill folders, plus `python3 --version`, `git --version` and, only if SOURCE allows GitHub, `git ls-remote https://github.com/surahli123/data-agent-evals.git`. If you cannot check an item, write "not known".
 1. Which agent platform are you: Claude Code, Codex, or something else? If something else, name it.
 2. Where do you load skills or reference documents from? Give the path or the setting name.
 3. Can you run shell commands and python3 here? Which python3 version?
 4. Can you run git, and can you reach github.com? If policy forbids GitHub here, write "not allowed" and do not test it.
 5. Can you start a new session with no memory of earlier ones, for each item in a list?
 6. Can you query data tables yourself, or do you only see finished metrics?
-7. Does any self-check or skill already run on every answer without being called?
+7. Can any self-check, hook or skill run on a data answer without being called by name? Include skills that load because a question matches their description.
 8. Is there a numerical question bank with checked answers? If so, could you open those answers? Answer from the access settings only. Do not open them.
 
 STAGE 2: PROPOSE A PLAN
@@ -82,7 +82,7 @@ For version B, delete everything from `SOURCE` up to, but not including, `RULES 
 ```text
 SOURCE
 Do not download from GitHub on this machine. I have put DEPLOY.md and the files here: <folder path, or "uploaded to this chat">
-Use only those files. Download nothing. Follow Route 2 in section 4. The SHA-256 values there must be checked before Mode A is installed. If you cannot compute SHA-256 yourself, do not say that they match: give me the expected values and ask me to check them.
+Use only those files. Download nothing. Read the full text of DEPLOY.md, not a summary or search results. If you cannot, stop and tell me. Follow Route 2 in section 4. The SHA-256 values there must be checked before Mode A is installed. If you cannot compute SHA-256 yourself, do not say that they match: give me the expected values and ask me to check them.
 If DEPLOY.md or a Mode A file that section 5 installs on your platform is missing, stop and tell me which one. If a file for another part is missing, write "files not provided" for that part in the plan and continue.
 ```
 
@@ -94,7 +94,7 @@ Read the rows from the top. Every row that is true applies.
 
 | If | Deploy | Section |
 |---|---|---|
-| Item 7 is "yes" | First tell the owner. The owner turns that automatic check off. Two self-checks on one answer cannot be told apart. If the owner cannot turn it off, do not run the short card test, and tell the owner that Mode A results will be mixed with the other check. | — |
+| Item 7 is "yes" | First tell the owner. The owner turns that automatic check off, at least during the Mode A checks and the short card test. Two self-checks on one answer cannot be told apart. If the owner cannot turn it off, do not run the short card test, and tell the owner that Mode A results will be mixed with the other check. | — |
 | You want the agent to check important numbers before it reports them | Mode A | 5 |
 | A bank exists, the agent **cannot** open its answers (item 8), and item 5 is "yes" | The short card test. Its winner is the text you then put before important questions. | 6 |
 | You are building or auditing an eval set, a judge or a deploy gate for a data agent, and item 3 is "yes" | Mode B | 5 |
@@ -135,7 +135,7 @@ On the work machine, check the Mode A files against these SHA-256 values before 
 | `SOURCES.md` | `d7e28b65fb7eba01c822891e807f1267c34d0a8f28309b7599e5e49d3c41a960` |
 | `agents/openai.yaml` | `a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94` |
 
-**Where outputs go.** Keep every company file (question lists, answers, scores, labels, a rebuilt benchmark) in a folder **outside** the repo copy, for example `~/company-evals/`. Then nothing company-specific sits in a folder that came from a public repo.
+**Where outputs go.** Keep every company file (question lists, answers, scores, labels, a rebuilt benchmark) in a folder **outside** the repo copy, for example `~/company-evals/`. Then nothing company-specific sits in a folder that came from a public repo. Exception: the question bank, `private_key.csv`, the filled-in answers and the scores of the short card test go in a private folder that the tested agent cannot open (section 6).
 
 ## 5. Install Mode A and Mode B
 
@@ -177,10 +177,11 @@ Follow [handovers/2026-12-11-short-card-company-test.md](handovers/2026-12-11-sh
 python3 -B handovers/short-card-kit/test_score.py
 ```
 
-All tests must pass. Then keep the bank, the question list and every output in `~/company-evals/`. The kit writes only to the folder you give `--out`, so point every `--questions`, `--bank`, `--key`, `--answers` and `--out` at that folder, for example:
+All tests must pass. Then the **owner**, not the tested agent, runs the kit in a private folder that the agent cannot open, for example under another account or on another machine. `~/company-evals/` is not private if the agent has a shell under the owner's account. Keep the bank, `private_key.csv`, the filled-in answers and the scores in the private folder, and give the agent only the list for the current step. The kit writes only to the folder you give `--out`, so point every `--questions`, `--bank`, `--key`, `--answers` and `--out` at the private folder, for example:
 
 ```bash
-python3 -B handovers/short-card-kit/score.py make-lists --questions ~/company-evals/q.csv --out ~/company-evals/run-lists
+PRIVATE_DIR=/path/the/agent/cannot/open
+python3 -B handovers/short-card-kit/score.py make-lists --questions "$PRIVATE_DIR/q.csv" --out "$PRIVATE_DIR/run-lists"
 ```
 
 Key points:
@@ -233,4 +234,4 @@ Only counts, and only in these forms:
 - **Short card test:** the counts table at the end of its guide.
 - **Mode B and the concept benchmark:** the number of tests that passed and failed.
 
-Never bring back questions, answers, values, metric names, SQL, system names, error messages, chat or Slack text, labels, or any file from `~/company-evals/`.
+Never bring back questions, answers, values, metric names, SQL, system names, error messages, chat or Slack text, labels, or any file from `~/company-evals/` or the private test folder.
