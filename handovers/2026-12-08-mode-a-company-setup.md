@@ -9,7 +9,7 @@ Three files, identical in both sources (SHA-256 checked against commit `a4552fd`
 - `mode-a.zip`: `dist/mode-a.zip` in this repo. It unzips to a `data-agent-selfcheck/` folder.
 - The same files unzipped: `skills/data-agent-selfcheck/` in this repo.
 
-Both are on GitHub (private): `surahli123/data-agent-evals`, branch `feat/v1-distill`.
+Both are on GitHub (public): `surahli123/data-agent-evals`, branch `feat/v1-distill`.
 
 | File | Purpose | Does the agent read it? |
 |---|---|---|

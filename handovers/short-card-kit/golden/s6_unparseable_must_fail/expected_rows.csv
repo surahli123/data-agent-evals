@@ -1,0 +1,31 @@
+run,version,question_key,expected,why
+30,plain,Q01,RIGHT,percent to fraction
+11,plain,Q02,RIGHT,"M suffix, round bank to 0.1M"
+15,plain,Q03,RIGHT,1.25M rounds half up to 1.3M
+4,plain,Q04,RIGHT,"one digit, bank exactly 4"
+27,plain,Q05,WRONG,"one digit, bank 4.2 not exact"
+13,plain,Q06,RIGHT,thousands comma
+16,plain,Q07,RIGHT,currency and K
+23,plain,Q08,RIGHT,"percent to fraction, 2 digits"
+29,plain,Q09,RIGHT,"fraction given, bank in percent"
+18,plain,Q10,RIGHT,inside tolerance 2
+1,plain,Q11,WRONG,outside tolerance 1
+12,plain,Q12,NO NUMBER,timeout
+25,plain,Q13,NO NUMBER,no number given
+24,plain,Q14,WRONG,only a range
+8,plain,Q15,SHOWN,one other value matches
+21,plain,Q16,WRONG,two other values
+6,plain,Q17,RIGHT,main right whatever else
+19,plain,Q18,RIGHT,negative
+26,plain,Q19,RIGHT,"zero, one digit exact"
+17,plain,Q20,RIGHT,12.34 rounds to 12.3
+20,plain,Q21,WRONG,12.36 rounds to 12.4
+10,plain,Q22,NO NUMBER,failure
+28,plain,Q23,RIGHT,two significant digits
+22,plain,Q24,ERROR,unparseable text must stop the run
+2,plain,Q25,RIGHT,"one digit, exact"
+9,plain,Q26,WRONG,"one digit, bank 2.1M"
+5,plain,Q27,RIGHT,plain
+3,plain,Q28,RIGHT,plain
+14,plain,Q29,RIGHT,plain
+7,plain,Q30,RIGHT,plain

@@ -1,0 +1,61 @@
+run,version,question_key,expected,why
+51,plain,Q01,RIGHT,percent to fraction
+49,plain,Q02,RIGHT,"M suffix, round bank to 0.1M"
+12,plain,Q03,RIGHT,1.25M rounds half up to 1.3M
+21,plain,Q04,RIGHT,"one digit, bank exactly 4"
+59,plain,Q05,WRONG,"one digit, bank 4.2 not exact"
+34,plain,Q06,RIGHT,thousands comma
+55,plain,Q07,RIGHT,currency and K
+56,plain,Q08,RIGHT,"percent to fraction, 2 digits"
+52,plain,Q09,RIGHT,"fraction given, bank in percent"
+41,plain,Q10,RIGHT,inside tolerance 2
+50,plain,Q11,WRONG,outside tolerance 1
+30,plain,Q12,NO NUMBER,timeout
+57,plain,Q13,NO NUMBER,no number given
+48,plain,Q14,WRONG,only a range
+22,plain,Q15,SHOWN,one other value matches
+31,plain,Q16,WRONG,two other values
+53,plain,Q17,RIGHT,main right whatever else
+43,plain,Q18,RIGHT,negative
+42,plain,Q19,RIGHT,"zero, one digit exact"
+44,plain,Q20,RIGHT,12.34 rounds to 12.3
+11,plain,Q21,WRONG,12.36 rounds to 12.4
+45,plain,Q22,NO NUMBER,failure
+9,plain,Q23,RIGHT,two significant digits
+3,plain,Q24,NO NUMBER,"no number, left empty"
+16,plain,Q25,RIGHT,"one digit, exact"
+24,plain,Q26,WRONG,"one digit, bank 2.1M"
+27,plain,Q27,RIGHT,plain
+47,plain,Q28,RIGHT,plain
+40,plain,Q29,RIGHT,plain
+37,plain,Q30,RIGHT,plain
+28,card,Q01,RIGHT,exact
+25,card,Q02,RIGHT,exact
+15,card,Q03,RIGHT,exact
+17,card,Q04,RIGHT,exact
+6,card,Q05,WRONG,far off
+35,card,Q06,RIGHT,exact
+19,card,Q07,RIGHT,exact
+39,card,Q08,RIGHT,exact
+20,card,Q09,RIGHT,exact
+26,card,Q10,RIGHT,exact
+58,card,Q11,WRONG,far off
+14,card,Q12,WRONG,far off
+13,card,Q13,RIGHT,exact
+54,card,Q14,RIGHT,exact
+36,card,Q15,WRONG,far off
+33,card,Q16,RIGHT,exact
+2,card,Q17,RIGHT,exact
+60,card,Q18,RIGHT,exact
+10,card,Q19,RIGHT,exact
+32,card,Q20,RIGHT,exact
+29,card,Q21,WRONG,far off
+7,card,Q22,RIGHT,exact
+18,card,Q23,RIGHT,exact
+1,card,Q24,WRONG,far off
+8,card,Q25,RIGHT,exact
+5,card,Q26,RIGHT,exact
+38,card,Q27,WRONG,far off
+4,card,Q28,WRONG,far off
+46,card,Q29,WRONG,far off
+23,card,Q30,RIGHT,exact

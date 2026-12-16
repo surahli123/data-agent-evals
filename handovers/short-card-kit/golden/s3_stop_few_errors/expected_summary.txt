@@ -1,0 +1,3 @@
+time_limit=600
+plain: RIGHT=26 SHOWN=0 WRONG=4 NO_NUMBER=0 timeouts=0 misses=4 median_seconds=25.5
+decision=Stop at Step 2: plain has fewer than 5 misses
