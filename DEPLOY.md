@@ -5,7 +5,7 @@ This guide is for the owner and for the agent on the company computer. It says w
 ## Rules that always apply
 
 1. **Company data stays inside the company.** Never commit, push or paste company questions, answers, values, metric names, SQL, table or system names, or error messages into this repo. **This repo is public.** Only counts come back, in the forms given in section 8.
-2. **Follow company policy first.** Check whether you may bring files from a public GitHub repo onto a work machine. If policy forbids it or you are unsure, the owner fetches the files on a personal machine and carries them in (section 4). Never download them on the work machine in that case.
+2. **Follow company policy first.** Check whether the work machine may download from a public GitHub repo. If policy forbids it or you are unsure, do not download there. The owner fetches the files on a personal machine and carries them in (section 4), but only if policy allows outside files on the work machine. If it does not, stop.
 3. **Install, do not edit.** Do not edit any `SKILL.md`. Mode A is frozen at commit `a4552fd`.
 4. **The agent proposes; the owner approves.** The agent proposes a plan and waits for the owner's approval before it installs anything, changes a setting or runs a test. The agent never changes a setting or control it does not own. It tells the owner instead.
 
@@ -29,7 +29,7 @@ The owner pastes this prompt into the company agent. It runs the whole setup in 
 There are two versions. They differ only in the `SOURCE` paragraph:
 
 - **Version A:** company policy allows the work machine to read and download from this public GitHub repo. Paste the prompt as it is.
-- **Version B:** policy forbids it, or you are not sure. The owner first carries the files in (section 4, Route 2). Then replace the `SOURCE` paragraph with the one below the prompt. The smallest set to carry in is `DEPLOY.md` and the unzipped `data-agent-selfcheck/` folder from `dist/mode-a.zip`, because many agents cannot open a zip. That is enough for Mode A. Add the repo ZIP contents, unzipped, only if you may want another part.
+- **Version B:** policy forbids it, GitHub is blocked, or you are not sure. The owner first carries the files in (section 4, Route 2). Then replace the `SOURCE` paragraph with the one below the prompt. The smallest set to carry in is `DEPLOY.md` and the unzipped `data-agent-selfcheck/` folder from `dist/mode-a.zip`, because many agents cannot open a zip. That is enough for Mode A. Add the repo ZIP contents, unzipped, only if you may want another part.
 
 ```text
 Help me set up a small set of evaluation tools for data answers on this computer. The guide is DEPLOY.md. Work in stages and stop where I say stop.
@@ -37,7 +37,7 @@ Help me set up a small set of evaluation tools for data answers on this computer
 SOURCE
 Company policy allows reading and downloading from this public repo. Read the guide here:
 https://raw.githubusercontent.com/surahli123/data-agent-evals/feat/v1-distill/DEPLOY.md
-If you cannot open it, stop and tell me. Do not look for another copy or work from memory.
+Read the full text, not a summary. If your web tool gives only a summary, print the file with `curl -fsSL` and that URL. If you cannot get the full text, stop and tell me. Do not look for another copy or work from memory.
 
 RULES FOR THE WHOLE TASK
 - The repo is public. Never push, commit or post anything to it. Never put company questions, answers, values, metric names, SQL, table or system names, or error messages in the repo copy.
@@ -47,7 +47,7 @@ RULES FOR THE WHOLE TASK
 - If a check fails or a fact is unknown, say so. Do not guess or work around it.
 
 STAGE 1: CHECK THE SETUP (read only)
-Read all of DEPLOY.md. Then answer each item from your settings, config or docs, and say where you found it. The only commands you may run in this stage are `python3 --version` and `git --version`. If you cannot check an item, write "not known".
+Read all of DEPLOY.md. Then answer each item from your settings, config or docs, and say where you found it. In this stage, run only commands that read: commands that show DEPLOY.md, your own settings or your skill folders, plus `python3 --version`, `git --version` and, only if SOURCE allows GitHub, `git ls-remote https://github.com/surahli123/data-agent-evals.git`. If you cannot check an item, write "not known".
 1. Which agent platform are you: Claude Code, Codex, or something else? If something else, name it.
 2. Where do you load skills or reference documents from? Give the path or the setting name.
 3. Can you run shell commands and python3 here? Which python3 version?
@@ -66,24 +66,24 @@ Recommend the smallest useful setup first. If nothing fits, say so.
 Then STOP and wait for my approval.
 
 STAGE 3: INSTALL (only what I approved)
-Follow sections 4 and 5. If you clone the repo, block pushes from that copy. Confirm that Mode A is the frozen version before you install it. Mode A must run only when I call it by name. Then run the checks in section 5 and show me the result of each one. Ask me which questions to use for the Mode A checks; do not choose them yourself. If I must start a new session or call the skill myself, tell me exactly what to type. If you have no shell, give me the steps to do by hand.
+Follow sections 4 and 5. If you clone the repo, block pushes from that copy. Confirm that Mode A is the frozen version before you install it. Mode A must run only when I call it by name. Then run the checks in section 5 and show me the result of each one. I run each Mode A check myself in a new session, with a question I choose: tell me exactly what to type, and record only the result I give you. If you have no shell, give me the steps to do by hand.
 
 STAGE 4: SHORT CARD TEST AND CONCEPT BENCHMARK
 Do not start either one as part of the install. If one fits, tell me what it needs and how much work it is, then wait for a separate approval.
 
 AT THE END
-Report what was installed and where, each check as passed or failed, and what is still open. Then give me a separate summary that is safe to take outside the company, using only the forms in section 8 of DEPLOY.md.
+Report what was installed and where, each check as passed, failed or not run, and what is still open. Then give me a separate summary that is safe to take outside the company, using only the forms in section 8 of DEPLOY.md.
 
 Start with Stage 1 now.
 ```
 
-For version B, use this `SOURCE` paragraph instead, and fill in the folder:
+For version B, delete everything from `SOURCE` up to, but not including, `RULES FOR THE WHOLE TASK`. Paste this in its place and fill in the folder:
 
 ```text
 SOURCE
-Company policy does not allow downloading from GitHub here. I have put DEPLOY.md and the files in this folder: <folder path>
+Do not download from GitHub on this machine. I have put DEPLOY.md and the files here: <folder path, or "uploaded to this chat">
 Use only those files. Download nothing. Follow Route 2 in section 4. The SHA-256 values there must be checked before Mode A is installed. If you cannot compute SHA-256 yourself, do not say that they match: give me the expected values and ask me to check them.
-If DEPLOY.md or a Mode A file is missing, stop and tell me which one. If a file for another part is missing, write "files not provided" for that part in the plan and continue.
+If DEPLOY.md or a Mode A file that section 5 installs on your platform is missing, stop and tell me which one. If a file for another part is missing, write "files not provided" for that part in the plan and continue.
 ```
 
 Before approving the plan, the owner checks items 1, 5, 7 and 8 in the settings by hand. The agent can be wrong about itself. If the owner's check and the agent's answer differ, use the owner's check.
@@ -229,7 +229,7 @@ Until two people have labelled the same real answers and agreed, use its verdict
 
 Only counts, and only in these forms:
 
-- **Mode A:** for each check in section 5, "passed" or "failed".
+- **Mode A:** for each check in section 5, "passed", "failed" or "not run".
 - **Short card test:** the counts table at the end of its guide.
 - **Mode B and the concept benchmark:** the number of tests that passed and failed.
 
