@@ -1,0 +1,4 @@
+# These files are checked by SHA-256. Git on Windows may turn LF into CRLF,
+# which changes the hash, so keep LF on every platform.
+prototypes/metric_definition_benchmark/** text eol=lf
+skills/data-agent-selfcheck/** text eol=lf
