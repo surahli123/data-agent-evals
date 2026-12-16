@@ -16,7 +16,7 @@ This guide is for the owner and for the agent on the company computer. It says w
 | **Mode A** `data-agent-selfcheck` | A self-check the agent runs before it reports a number from data. It ends with a `VERDICT:` line. Runs only when called by name. It checks; it does not make numbers right by itself. | `skills/data-agent-selfcheck/`, or `dist/mode-a.zip` | Frozen | Markdown only |
 | **Mode B** `data-agent-evals` | Helps build an offline eval harness for a data agent: traces, error analysis, code checks, LLM judges, judge validation, corrected pass rates, eval CI. | `skills/data-agent-evals/` (the whole folder, including `book/`, which the skill links to) | Built and tested on synthetic inputs | Python 3.9+ standard library |
 | **Short card test** | Finds out whether a short text put before a question gives more right numbers than a plain request, on 30 questions from a company question bank. It compares three versions: plain, the three-rule card, and one sentence. | Guide: `handovers/2026-12-11-short-card-company-test.md`. Scoring kit: `handovers/short-card-kit/` | Ready to run. Not run yet. | A question bank with checked answers; Python 3.9+ for the kit |
-| **Concept-question benchmark** | Judges human-labelled answers to "how is this metric defined?" questions. Returns `PASS`, `FAIL` or `REVIEW` per answer. | Branch `feat/concept-eval-adjudication`, folder `prototypes/metric_definition_benchmark/` | Ready only for its built-in fictional metric (section 7) | Python 3.9+ standard library and SQLite; a person to label answers |
+| **Concept-question benchmark** | Judges human-labelled answers to "how is this metric defined?" questions. Returns `PASS`, `FAIL` or `REVIEW` per answer. | `prototypes/metric_definition_benchmark/` | Ready only for its built-in fictional metric (section 7) | Python 3.9+ standard library and SQLite; a person to label answers |
 
 **Terms.** *P5* and *the A/B test*: an earlier test that ran Mode A on 240 public benchmark questions (Spider 2.0-Lite) on Claude Code and on Codex, with and without Mode A. *Meta Muse*: an example of a company chat agent that is neither Claude Code nor Codex.
 
@@ -114,17 +114,10 @@ git -C data-agent-evals diff --quiet a4552fd -- skills/data-agent-selfcheck && e
 
 The second line blocks any push from this copy, so company work can never reach the public repo. The third line must print `Mode A is the frozen version`. If it does not, stop and tell the owner.
 
-For the concept benchmark, also run:
-
-```bash
-git -C data-agent-evals fetch origin feat/concept-eval-adjudication
-git -C data-agent-evals worktree add ../data-agent-evals-concept origin/feat/concept-eval-adjudication
-```
-
 **Route 2: no GitHub on the work machine.** The owner, on a personal machine, downloads what is needed and carries it in:
 
 - Mode A only: `dist/mode-a.zip`. It unzips to `data-agent-selfcheck/` with `SKILL.md`, `SOURCES.md` and `agents/openai.yaml`, identical to `skills/data-agent-selfcheck/`.
-- Anything else: the repo ZIP of branch `feat/v1-distill` (GitHub: Code → Download ZIP), and for the concept benchmark also the ZIP of branch `feat/concept-eval-adjudication`.
+- Anything else: the repo ZIP of branch `feat/v1-distill` (GitHub: Code → Download ZIP).
 - Always this file, `DEPLOY.md`, so the company agent can read it.
 
 On the work machine, check the Mode A files against these SHA-256 values before you install them (`shasum -a 256 <file>`, or `certutil -hashfile <file> SHA256` on Windows). If any differs, stop and tell the owner.
@@ -195,7 +188,7 @@ Key points:
 
 ## 7. The concept-question benchmark
 
-**What works today.** It judges labelled answers about one fictional metric, enterprise-search click-through rate, under two definitions: dashboard A v1 and official rule O1. You may also add a question about an existing fictional query (q10–q60) by the checklist in its README. All questions, records and rules are fictional, and most are in Chinese. To check it runs, start in the `data-agent-evals-concept` folder from section 4 (Route 2: the unzipped ZIP of the concept branch):
+**What works today.** It judges labelled answers about one fictional metric, enterprise-search click-through rate, under two definitions: dashboard A v1 and official rule O1. You may also add a question about an existing fictional query (q10–q60) by the checklist in its README. All questions, records and rules are fictional, and most are in Chinese. To check it runs, start at the repository root:
 
 ```bash
 cd prototypes/metric_definition_benchmark
@@ -203,11 +196,9 @@ python3 -B -S demo.py --check
 python3 -B -S -m unittest -v
 ```
 
-Use the branch version only. Any other `prototypes/` copy you find is older and does not match the README.
-
 **What it does not do.** It does not read answer text. A person must turn each answer into labels; the program checks the labels. It has not been shown that two people label real answers the same way, or that its verdicts match expert judgment.
 
-**Using it for a company metric is a rebuild, not a setting.** First copy the folder out of the repo, and do every later step in the copy. Never push it anywhere.
+**Using it for a company metric is a rebuild, not a setting.** First copy the folder out of the repo, starting at the repository root, and do every later step in the copy. Never push it anywhere.
 
 ```bash
 mkdir -p ~/company-evals
