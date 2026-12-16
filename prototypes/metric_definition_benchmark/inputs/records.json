@@ -1,0 +1,26 @@
+{
+  "queries_sessions": [
+    {"query_id":"q10","session_id":"morning"},
+    {"query_id":"q20","session_id":"morning"},
+    {"query_id":"q30","session_id":"morning"},
+    {"query_id":"q40","session_id":"noon"},
+    {"query_id":"q50","session_id":"dusk"},
+    {"query_id":"q60","session_id":"dusk"}
+  ],
+  "search_results": [
+    {"result_id":"r21","query_id":"q20","permission_decision":"block"},
+    {"result_id":"r22","query_id":"q20","permission_decision":"block"},
+    {"result_id":"r31","query_id":"q30","permission_decision":"block"},
+    {"result_id":"r32","query_id":"q30","permission_decision":"grant"},
+    {"result_id":"r41","query_id":"q40","permission_decision":"grant"},
+    {"result_id":"r42","query_id":"q40","permission_decision":"grant"},
+    {"result_id":"r51","query_id":"q50","permission_decision":"grant"},
+    {"result_id":"r61","query_id":"q60","permission_decision":"grant"}
+  ],
+  "interaction_events": [
+    {"interaction_id":"i31","query_id":"q30","event_type":"open_hit"},
+    {"interaction_id":"i41","query_id":"q40","event_type":"open_hit"},
+    {"interaction_id":"i42","query_id":"q40","event_type":"open_hit"},
+    {"interaction_id":"i51","query_id":"q50","event_type":"preview_hit"}
+  ]
+}

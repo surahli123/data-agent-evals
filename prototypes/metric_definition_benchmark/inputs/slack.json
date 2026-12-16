@@ -1,0 +1,6 @@
+[
+  {"id":"s1","thread":"search","at":"2026-11-18T09:00:00Z","role":"context","text":"今天先对齐企业搜索点击率的分母。"},
+  {"id":"s2","thread":"search","at":"2026-11-18T09:02:00Z","role":"question","text":"结果全被权限拦了，这次搜索还算分母吗？"},
+  {"id":"s4","thread":"search","at":"2026-11-18T09:08:00Z","role":"followup","text":"看板 A v1 为什么会选这个处理顺序？当时是怎么考虑的？"},
+  {"id":"n1","thread":"numbers","at":"2026-11-18T11:02:00Z","role":"question","text":"昨天的企业搜索点击率是多少？"}
+]

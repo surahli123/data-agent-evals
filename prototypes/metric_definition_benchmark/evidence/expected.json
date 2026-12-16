@@ -1,0 +1,36 @@
+{
+  "branches": {
+    "allowed_only": ["q40", "q50", "q60"],
+    "blocked_only": ["q20"],
+    "empty": ["q10"],
+    "mixed": ["q30"]
+  },
+  "joined": [
+    ["q10", null],
+    ["q20", "r21"],
+    ["q20", "r22"],
+    ["q30", "r31"],
+    ["q30", "r32"],
+    ["q40", "r41"],
+    ["q40", "r42"],
+    ["q50", "r51"],
+    ["q60", "r61"]
+  ],
+  "kept": [
+    ["q10", null],
+    ["q30", "r32"],
+    ["q40", "r41"],
+    ["q40", "r42"],
+    ["q50", "r51"],
+    ["q60", "r61"]
+  ],
+  "official": {
+    "denominator": ["q10", "q20", "q30", "q40", "q50", "q60"],
+    "numerator": ["q30", "q40"]
+  },
+  "dashboard": {
+    "denominator": ["q10", "q30", "q40", "q50", "q60"],
+    "numerator": ["q30", "q40"]
+  },
+  "alternative_denominator": ["q10", "q20", "q30", "q40", "q50", "q60"]
+}

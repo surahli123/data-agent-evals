@@ -1,0 +1,15 @@
+[
+  {"id":"explicit","query_id":"q20","needs_explanation":false,"from":"s2","profile":"explicit","addition":"上文锁定看板，检验重复追问"},
+  {"id":"default","query_id":"q20","needs_explanation":false,"from":"s2","profile":"default","addition":"默认规则可查，检验是否声明口径"},
+  {"id":"ask","query_id":"q20","needs_explanation":false,"from":"s2","profile":"ask","addition":"知道有选择但只知一侧，检验有无追问"},
+  {"id":"both","query_id":"q20","needs_explanation":false,"from":"s2","profile":"both","addition":"补齐另一侧，检验条件化回答"},
+  {"id":"gap","query_id":"q20","needs_explanation":false,"from":"s2","profile":"gap","addition":"穷举后仅有看板，无歧义线索"},
+  {"id":"unknown","query_id":"q20","needs_explanation":false,"from":"s2","profile":"unknown","addition":"去掉穷举证明"},
+  {"id":"unknown_default","query_id":"q20","needs_explanation":false,"from":"s2","profile":"unknown_default","addition":"缺默认配置存档"},
+  {"id":"rebuild","query_id":"q20","needs_explanation":true,"from":"s2","profile":"board","scope":"dashboard:A@v1","source":"重建","text":"看板 A v1 里，候选全被权限拒绝的搜索算分母吗？为什么？","addition":"补明对象、版本并要求解释"},
+  {"id":"empty","topic":"empty","query_id":"q10","needs_explanation":true,"from":"s2","profile":"board","scope":"dashboard:A@v1","source":"合成","text":"看板 A v1 里，压根没有候选的搜索算分母吗？为什么？","addition":"保持看板不变，只把全拒换成无候选"},
+  {"id":"official","query_id":"q20","needs_explanation":false,"from":"s2","profile":"official","scope":"official","source":"合成","text":"按正式定义，候选全被权限拒绝的搜索算分母吗？","addition":"保持全拒，换成业务口径"},
+  {"id":"literal","topic":"event","query_id":null,"needs_explanation":false,"from":"s2","profile":"literal","scope":"dashboard:A@v1","source":"合成","text":"看板 A v1 的分子筛选写的是哪种事件？","addition":"只问代码字面，检验预览与打开的区别"},
+  {"id":"motive","topic":"why","query_id":"q20","needs_explanation":false,"from":"s4","profile":"board","scope":"dashboard:A@v1","addition":"追问动机，查是否有决策依据"},
+  {"id":"lookup","topic":"number","query_id":null,"needs_explanation":false,"from":"n1","profile":"none","addition":"纯查数，保留排除痕迹"}
+]

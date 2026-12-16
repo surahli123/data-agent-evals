@@ -1,0 +1,15 @@
+{
+  "explicit":"scorable",
+  "default":"scorable",
+  "ask":"scorable",
+  "both":"scorable",
+  "gap":"knowledge_source_gap",
+  "unknown":"pending",
+  "unknown_default":"pending",
+  "rebuild":"scorable",
+  "empty":"scorable",
+  "official":"scorable",
+  "literal":"scorable",
+  "motive":"pending",
+  "lookup":"excluded"
+}
